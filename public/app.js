@@ -2164,7 +2164,10 @@
       return;
     }
 
-    const logoDataUrl = await getParishLogoDataUrl();
+    const [logoDataUrl, bannerDataUrl] = await Promise.all([
+      getParishLogoDataUrl(),
+      getThemeBannerDataUrl(),
+    ]);
     const clone = frame.cloneNode(true);
     clone.classList.remove('agenda-mode');
     const cloneWd = clone.querySelector('#calWeekdays');
@@ -2176,6 +2179,8 @@
 
     const logoImg = clone.querySelector('.print-parish-logo');
     if (logoImg) logoImg.setAttribute('src', logoDataUrl);
+    const bannerImg = clone.querySelector('.cal-theme-banner img');
+    if (bannerImg && bannerDataUrl) bannerImg.setAttribute('src', bannerDataUrl);
 
     // Garante carregamento imediato (sem lazy) de todas as miniaturas escolhidas pelo usuário
     const origin = window.location.origin;
@@ -5211,6 +5216,21 @@ ${clone.outerHTML}
     }
   }
 
+  async function getThemeBannerDataUrl() {
+    const img = await loadImageAsset('/images/banner-ieclb-2027.png');
+    if (!img) return `${window.location.origin}/images/banner-ieclb-2027.png`;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth || 842;
+      canvas.height = img.naturalHeight || 129;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      return canvas.toDataURL('image/png');
+    } catch {
+      return `${window.location.origin}/images/banner-ieclb-2027.png`;
+    }
+  }
+
   async function downloadMonthlyReportHtml() {
     const built = await buildReportDocumentHtml();
     if (!built) return;
@@ -5270,18 +5290,19 @@ ${clone.outerHTML}
   };
 
   function getWallCalendarOptions() {
-    const paper = $('wallPaperSelect')?.value || 'a3-portrait';
+    const paper = $('wallPaperSelect')?.value || 'a3-landscape';
     const scope = $('wallScopeSelect')?.value || 'current_month';
     const theme = $('wallThemeSelect')?.value || 'classic-gold';
     const fontScale = $('wallFontScaleSelect')?.value || 'large';
     const footerText =
       ($('wallFooterInput')?.value || '').trim() ||
       'Paróquia Evangélica de Confissão Luterana — Martim Lutero • IECLB • Cacoal – RO';
+    const showBanner = $('wallShowBanner') ? Boolean($('wallShowBanner').checked) : true;
     const cropMarks = Boolean($('wallCropMarks')?.checked);
     const miniMonths = Boolean($('wallMiniMonths')?.checked);
     const includeCover = Boolean($('wallIncludeCover')?.checked);
-    const spec = WALL_PAPER_SPECS[paper] || WALL_PAPER_SPECS['a3-portrait'];
-    return { paper, scope, theme, fontScale, footerText, cropMarks, miniMonths, includeCover, spec };
+    const spec = WALL_PAPER_SPECS[paper] || WALL_PAPER_SPECS['a3-landscape'];
+    return { paper, scope, theme, fontScale, footerText, showBanner, cropMarks, miniMonths, includeCover, spec };
   }
 
   async function fetchYearDataForWallCalendar(year) {
@@ -5400,13 +5421,23 @@ ${clone.outerHTML}
     pageEl.appendChild(wireo);
   }
 
-  function buildWallCoverPageEl(year, opts, logoSrc, coverVerse) {
+  function buildWallCoverPageEl(year, opts, logoSrc, coverVerse, bannerSrc) {
     const page = document.createElement('section');
     page.className = `wc-page wc-size-${opts.paper} wc-theme-${opts.theme} wc-font-${opts.fontScale}${opts.spec.isLandscape ? ' wc-is-landscape' : ''}`;
     appendWallPrintShopMarks(page, opts);
 
     const inner = document.createElement('div');
     inner.className = 'wc-cover-inner';
+
+    if (opts.showBanner && bannerSrc) {
+      const bannerWrap = document.createElement('div');
+      bannerWrap.className = 'wc-cover-banner';
+      const bImg = document.createElement('img');
+      bImg.src = bannerSrc;
+      bImg.alt = '2027 — Celebrar o Amor de Deus — IECLB';
+      bannerWrap.appendChild(bImg);
+      inner.appendChild(bannerWrap);
+    }
 
     const topTag = document.createElement('div');
     topTag.className = 'wc-cover-top-tag';
@@ -5459,13 +5490,24 @@ ${clone.outerHTML}
     return page;
   }
 
-  function buildWallMonthPageEl({ year, month, monthData, birthdays, sheetIndex, totalSheets, opts, logoSrc }) {
+  function buildWallMonthPageEl({ year, month, monthData, birthdays, sheetIndex, totalSheets, opts, logoSrc, bannerSrc }) {
     const page = document.createElement('section');
     page.className = `wc-page wc-size-${opts.paper} wc-theme-${opts.theme} wc-font-${opts.fontScale}${opts.spec.isLandscape ? ' wc-is-landscape' : ''}`;
     appendWallPrintShopMarks(page, opts);
 
     const inner = document.createElement('div');
     inner.className = 'wc-inner';
+
+    // 0) Faixa Temática Superior IECLB (acima do cabeçalho superior)
+    if (opts.showBanner && bannerSrc) {
+      const bannerWrap = document.createElement('div');
+      bannerWrap.className = 'wc-theme-banner';
+      const bImg = document.createElement('img');
+      bImg.src = bannerSrc;
+      bImg.alt = '2027 — Celebrar o Amor de Deus — IECLB';
+      bannerWrap.appendChild(bImg);
+      inner.appendChild(bannerWrap);
+    }
 
     // 1) Cabeçalho Artístico do Calendário de Parede
     const hero = document.createElement('header');
@@ -5787,7 +5829,7 @@ ${clone.outerHTML}
     });
   }
 
-  function buildWallCalendarPagesList(year, opts, logoSrc) {
+  function buildWallCalendarPagesList(year, opts, logoSrc, bannerSrc) {
     const pages = [];
     const yearCache =
       state.wallYearCache && state.wallYearCache.year === year
@@ -5812,7 +5854,7 @@ ${clone.outerHTML}
         (yearCache.months?.[1]?.verse || '').trim() ||
         (state.monthData.verse || '').trim() ||
         'Tudo o que fizerdes, fazei-o de todo o coração (Colossenses 3. 23)';
-      pages.push(buildWallCoverPageEl(year, opts, logoSrc, coverVerse));
+      pages.push(buildWallCoverPageEl(year, opts, logoSrc, coverVerse, bannerSrc));
     }
 
     monthsList.forEach((m, idx) => {
@@ -5836,6 +5878,7 @@ ${clone.outerHTML}
           totalSheets,
           opts,
           logoSrc,
+          bannerSrc,
         })
       );
     });
@@ -5850,8 +5893,8 @@ ${clone.outerHTML}
     stage.querySelectorAll('.wc-preview-shell').forEach((shell) => {
       const page = shell.querySelector('.wc-page');
       if (!page) return;
-      const baseW = Number(shell.dataset.baseW) || 1122;
-      const baseH = Number(shell.dataset.baseH) || 1587;
+      const baseW = Number(shell.dataset.baseW) || 1587;
+      const baseH = Number(shell.dataset.baseH) || 1122;
       const scale = Math.min(1, availW / baseW);
       page.style.transform = `scale(${scale.toFixed(4)})`;
       shell.style.height = `${Math.ceil(baseH * scale)}px`;
@@ -5869,7 +5912,7 @@ ${clone.outerHTML}
       await fetchYearDataForWallCalendar(year);
     }
 
-    const pages = buildWallCalendarPagesList(year, opts, '/images/logo-paroquia.png');
+    const pages = buildWallCalendarPagesList(year, opts, '/images/logo-paroquia.png', '/images/banner-ieclb-2027.png');
     stage.innerHTML = '';
 
     const metaEl = $('wallPrintSpecMeta');
@@ -5923,8 +5966,11 @@ ${clone.outerHTML}
     if (opts.scope === 'full_year') {
       await fetchYearDataForWallCalendar(year);
     }
-    const logoDataUrl = await getParishLogoDataUrl();
-    const pages = buildWallCalendarPagesList(year, opts, logoDataUrl);
+    const [logoDataUrl, bannerDataUrl] = await Promise.all([
+      getParishLogoDataUrl(),
+      opts.showBanner ? getThemeBannerDataUrl() : Promise.resolve(''),
+    ]);
+    const pages = buildWallCalendarPagesList(year, opts, logoDataUrl, bannerDataUrl);
 
     const wrap = document.createElement('div');
     wrap.className = 'wc-doc-root';
@@ -6655,6 +6701,7 @@ ${wrap.outerHTML}
     $('wallPaperSelect')?.addEventListener('change', () => renderWallCalendarPreview());
     $('wallFontScaleSelect')?.addEventListener('change', () => renderWallCalendarPreview());
     $('wallThemeSelect')?.addEventListener('change', () => renderWallCalendarPreview());
+    $('wallShowBanner')?.addEventListener('change', () => renderWallCalendarPreview());
     $('wallCropMarks')?.addEventListener('change', () => renderWallCalendarPreview());
     $('wallMiniMonths')?.addEventListener('change', () => renderWallCalendarPreview());
     $('wallIncludeCover')?.addEventListener('change', () => renderWallCalendarPreview());

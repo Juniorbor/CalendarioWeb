@@ -819,6 +819,25 @@ body {
   box-shadow: var(--shadow-sm);
 }
 
+/* Faixa Temática Superior IECLB (acima do cabeçalho superior) */
+.cal-theme-banner {
+  width: 100%;
+  background: linear-gradient(90deg, #4377a7 0%, #4377a7 35%, #497aab 65%, #497aab 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 2px solid #1e3a5f;
+  overflow: hidden;
+}
+
+.cal-theme-banner img {
+  display: block;
+  width: 100%;
+  max-height: 158px;
+  height: auto;
+  object-fit: contain;
+}
+
 /* Cabeçalho Triplo (Mês | Versículo | Ano) */
 .cal-top-header {
   display: grid;
@@ -4173,6 +4192,11 @@ body {
   background: #ffffff;
 }
 
+.wc-page.wc-is-landscape .wc-wireo-zone {
+  height: 24px;
+  font-size: 8.5px;
+}
+
 /* Moldura interna segura da arte */
 .wc-inner {
   flex: 1;
@@ -4184,8 +4208,71 @@ body {
 }
 
 .wc-page.wc-is-landscape .wc-inner {
-  padding: 14px 20px 12px;
-  gap: 8px;
+  padding: 10px 18px 10px;
+  gap: 7px;
+}
+
+/* Faixa Temática Superior IECLB no Calendário de Parede (acima do cabeçalho) */
+.wc-theme-banner {
+  width: 100%;
+  background: linear-gradient(90deg, #4377a7 0%, #4377a7 35%, #497aab 65%, #497aab 100%);
+  border: 1.5px solid var(--wc-accent);
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.wc-theme-banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.wc-page.wc-size-a3-landscape .wc-theme-banner {
+  height: 146px;
+}
+
+.wc-page.wc-size-a3-landscape .wc-theme-banner img {
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+}
+
+.wc-page.wc-size-a4-landscape .wc-theme-banner {
+  height: 102px;
+}
+
+.wc-page.wc-size-a4-landscape .wc-theme-banner img {
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+}
+
+.wc-cover-banner {
+  width: 100%;
+  max-width: 920px;
+  background: linear-gradient(90deg, #4377a7 0%, #4377a7 35%, #497aab 65%, #497aab 100%);
+  border: 1.5px solid var(--wc-accent);
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+}
+
+.wc-cover-banner img {
+  display: block;
+  width: 100%;
+  max-height: 145px;
+  height: auto;
+  object-fit: contain;
 }
 
 /* Banner artístico do topo */
@@ -4205,7 +4292,7 @@ body {
 }
 
 .wc-page.wc-is-landscape .wc-hero {
-  padding: 11px 20px;
+  padding: 9px 18px;
   gap: 14px;
 }
 
@@ -4849,25 +4936,45 @@ body.calendar-print-doc .calendar-frame {
   overflow: hidden !important;
 }
 
+body.calendar-print-doc .cal-theme-banner {
+  width: 100% !important;
+  height: 76px !important;
+  background: linear-gradient(90deg, #4377a7 0%, #4377a7 35%, #497aab 65%, #497aab 100%) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-bottom: 1.5px solid #1e3a5f !important;
+  overflow: hidden !important;
+}
+
+body.calendar-print-doc .cal-theme-banner img {
+  display: block !important;
+  height: 100% !important;
+  width: auto !important;
+  max-width: 100% !important;
+  object-fit: contain !important;
+  margin: 0 auto !important;
+}
+
 body.calendar-print-doc .print-parish-header {
   display: flex !important;
-  padding: 4px 12px !important;
+  padding: 3px 12px !important;
   gap: 10px !important;
   border-bottom: 1px solid #cbd5e1 !important;
 }
 
 body.calendar-print-doc .print-parish-logo {
-  width: 34px !important;
-  height: 34px !important;
+  width: 30px !important;
+  height: 30px !important;
 }
 
 body.calendar-print-doc .print-parish-name {
-  font-size: 15.5px !important;
-  line-height: 1.2 !important;
+  font-size: 14.5px !important;
+  line-height: 1.18 !important;
 }
 
 body.calendar-print-doc .print-parish-sub {
-  font-size: 11px !important;
+  font-size: 10.5px !important;
 }
 
 body.calendar-print-doc .cal-top-header {
@@ -4920,26 +5027,26 @@ body.calendar-print-doc .cal-grid {
   display: grid !important;
   gap: 0 !important;
   background: #ffffff !important;
-  grid-auto-rows: 126px !important;
+  grid-auto-rows: 114px !important;
 }
 
 body.calendar-print-doc .cal-grid[data-rows="4"] {
-  grid-auto-rows: 156px !important;
+  grid-auto-rows: 142px !important;
 }
 
 body.calendar-print-doc .cal-grid[data-rows="5"] {
-  grid-auto-rows: 126px !important;
+  grid-auto-rows: 114px !important;
 }
 
 body.calendar-print-doc .cal-grid[data-rows="6"] {
-  grid-auto-rows: 105px !important;
+  grid-auto-rows: 95px !important;
 }
 
 body.calendar-print-doc .cal-cell {
-  height: 126px !important;
-  min-height: 126px !important;
-  max-height: 126px !important;
-  padding: 5px 6px !important;
+  height: 114px !important;
+  min-height: 114px !important;
+  max-height: 114px !important;
+  padding: 4px 6px !important;
   gap: 3px !important;
   border-right: 1px solid #cbd5e1 !important;
   border-bottom: 1px solid #cbd5e1 !important;
@@ -4949,15 +5056,15 @@ body.calendar-print-doc .cal-cell {
 }
 
 body.calendar-print-doc .cal-grid[data-rows="4"] .cal-cell {
-  height: 156px !important;
-  min-height: 156px !important;
-  max-height: 156px !important;
+  height: 142px !important;
+  min-height: 142px !important;
+  max-height: 142px !important;
 }
 
 body.calendar-print-doc .cal-grid[data-rows="6"] .cal-cell {
-  height: 105px !important;
-  min-height: 105px !important;
-  max-height: 105px !important;
+  height: 95px !important;
+  min-height: 95px !important;
+  max-height: 95px !important;
 }
 
 body.calendar-print-doc .cal-cell:nth-child(7n) {
@@ -5098,15 +5205,35 @@ body.calendar-print-doc .theme-thumb-sm {
     display: none !important;
   }
 
+  .cal-theme-banner {
+    width: 100% !important;
+    height: 76px !important;
+    background: linear-gradient(90deg, #4377a7 0%, #4377a7 35%, #497aab 65%, #497aab 100%) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-bottom: 1.5px solid #1e3a5f !important;
+    overflow: hidden !important;
+  }
+
+  .cal-theme-banner img {
+    display: block !important;
+    height: 100% !important;
+    width: auto !important;
+    max-width: 100% !important;
+    object-fit: contain !important;
+    margin: 0 auto !important;
+  }
+
   .print-parish-header {
     display: flex !important;
-    padding: 6px 14px !important;
+    padding: 3px 12px !important;
     gap: 10px !important;
   }
 
   .print-parish-logo {
-    width: 36px !important;
-    height: 36px !important;
+    width: 30px !important;
+    height: 30px !important;
   }
 
   .print-parish-name {
@@ -5167,22 +5294,22 @@ body.calendar-print-doc .theme-thumb-sm {
     display: grid !important;
     gap: 0 !important;
     background: #ffffff !important;
-    grid-auto-rows: 126px !important;
+    grid-auto-rows: 114px !important;
   }
 
   .cal-grid[data-rows="4"] {
-    grid-auto-rows: 156px !important;
+    grid-auto-rows: 142px !important;
   }
 
   .cal-grid[data-rows="6"] {
-    grid-auto-rows: 105px !important;
+    grid-auto-rows: 95px !important;
   }
 
   .cal-cell {
-    height: 126px !important;
-    min-height: 126px !important;
-    max-height: 126px !important;
-    padding: 5px 6px !important;
+    height: 114px !important;
+    min-height: 114px !important;
+    max-height: 114px !important;
+    padding: 4px 6px !important;
     gap: 3px !important;
     border-right: 1px solid #cbd5e1 !important;
     border-bottom: 1px solid #cbd5e1 !important;
@@ -5191,15 +5318,15 @@ body.calendar-print-doc .theme-thumb-sm {
   }
 
   .cal-grid[data-rows="4"] .cal-cell {
-    height: 156px !important;
-    min-height: 156px !important;
-    max-height: 156px !important;
+    height: 142px !important;
+    min-height: 142px !important;
+    max-height: 142px !important;
   }
 
   .cal-grid[data-rows="6"] .cal-cell {
-    height: 105px !important;
-    min-height: 105px !important;
-    max-height: 105px !important;
+    height: 95px !important;
+    min-height: 95px !important;
+    max-height: 95px !important;
   }
 
   .cal-cell:nth-child(7n) {

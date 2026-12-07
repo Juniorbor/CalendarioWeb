@@ -344,6 +344,11 @@
     <!-- Área Ampliada da Tabela do Calendário -->
     <main class="calendar-stage">
       <section class="calendar-frame" aria-label="Tabela do Calendário Mensal">
+        <!-- Faixa Temática Superior IECLB -->
+        <div class="cal-theme-banner">
+          <img src="/images/banner-ieclb-2027.png" alt="2027 — Celebrar o Amor de Deus — IECLB" />
+        </div>
+
         <!-- Cabeçalho Oficial da Paróquia (exibido na impressão / mural) -->
         <div class="print-parish-header">
           <img src="/images/logo-paroquia.png" alt="Logo Paróquia Martim Lutero" class="print-parish-logo" />
@@ -1006,10 +1011,10 @@
             <div class="field">
               <label for="wallPaperSelect">Formato do papel (gráfica)</label>
               <select id="wallPaperSelect">
-                <option value="a3-portrait">A3 Retrato — 297 × 420 mm (Clássico de Parede)</option>
-                <option value="a3-landscape">A3 Paisagem — 420 × 297 mm (Amplo de Parede)</option>
-                <option value="a4-portrait">A4 Retrato — 210 × 297 mm (Folhinha / Parede Compacto)</option>
+                <option value="a3-landscape" selected>A3 Paisagem — 420 × 297 mm (Amplo de Parede — Recomendado)</option>
                 <option value="a4-landscape">A4 Paisagem — 297 × 210 mm (Mural Horizontal)</option>
+                <option value="a3-portrait">A3 Retrato — 297 × 420 mm (Clássico Vertical)</option>
+                <option value="a4-portrait">A4 Retrato — 210 × 297 mm (Folhinha Compacta)</option>
               </select>
             </div>
             <div class="field">
@@ -1044,6 +1049,10 @@
           </div>
 
           <div class="wall-toggles-row">
+            <label class="checkbox-row">
+              <input type="checkbox" id="wallShowBanner" checked />
+              <span>Exibir faixa temática no topo (2027 — Celebrar o Amor de Deus)</span>
+            </label>
             <label class="checkbox-row">
               <input type="checkbox" id="wallCropMarks" checked />
               <span>Marcas de corte e margem de furação / wire-o (padrão gráfica)</span>
