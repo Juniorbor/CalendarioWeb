@@ -5227,6 +5227,881 @@ ${clone.outerHTML}
   }
 
   // =========================
+  // CALENDÁRIO DE PAREDE (PADRÃO GRÁFICA — A3 / A4 • 1 OU 12 LÂMINAS)
+  // =========================
+  const WALL_FOOTER_KEY = 'calendario_wall_footer_v1';
+  const WALL_PAPER_SPECS = {
+    'a3-portrait': {
+      cssSize: 'A3 portrait',
+      wPx: 960,
+      hPx: 1358,
+      wMm: '297mm',
+      hMm: '420mm',
+      isLandscape: false,
+      label: 'A3 Retrato (297 × 420 mm)',
+    },
+    'a3-landscape': {
+      cssSize: 'A3 landscape',
+      wPx: 1240,
+      hPx: 877,
+      wMm: '420mm',
+      hMm: '297mm',
+      isLandscape: true,
+      label: 'A3 Paisagem (420 × 297 mm)',
+    },
+    'a4-portrait': {
+      cssSize: 'A4 portrait',
+      wPx: 794,
+      hPx: 1123,
+      wMm: '210mm',
+      hMm: '297mm',
+      isLandscape: false,
+      label: 'A4 Retrato (210 × 297 mm)',
+    },
+    'a4-landscape': {
+      cssSize: 'A4 landscape',
+      wPx: 1123,
+      hPx: 794,
+      wMm: '297mm',
+      hMm: '210mm',
+      isLandscape: true,
+      label: 'A4 Paisagem (297 × 210 mm)',
+    },
+  };
+
+  function getWallCalendarOptions() {
+    const paper = $('wallPaperSelect')?.value || 'a3-portrait';
+    const scope = $('wallScopeSelect')?.value || 'current_month';
+    const theme = $('wallThemeSelect')?.value || 'classic-gold';
+    const footerText =
+      ($('wallFooterInput')?.value || '').trim() ||
+      'Paróquia Evangélica de Confissão Luterana — Martim Lutero • IECLB • Cacoal – RO';
+    const cropMarks = Boolean($('wallCropMarks')?.checked);
+    const miniMonths = Boolean($('wallMiniMonths')?.checked);
+    const includeCover = Boolean($('wallIncludeCover')?.checked);
+    const spec = WALL_PAPER_SPECS[paper] || WALL_PAPER_SPECS['a3-portrait'];
+    return { paper, scope, theme, footerText, cropMarks, miniMonths, includeCover, spec };
+  }
+
+  async function fetchYearDataForWallCalendar(year) {
+    const prefix = state.publicMode ? '/api/public/calendar' : '/api/calendar';
+    try {
+      const res = await apiFetch(`${prefix}/year/${year}?detailed=1`);
+      const months = res.months || {};
+      if (!state.publicMode && !state.cloudDbConnected) {
+        const cached = readCachedMonths();
+        const deletedMap = readDeletedCellsMap();
+        if (cached && cached.months) {
+          for (let m = 1; m <= 12; m++) {
+            const mKey = `${year}-${String(m).padStart(2, '0')}`;
+            if (cached.months[mKey]) {
+              months[m] = mergeMonthClient(months[m], cached.months[mKey], mKey, deletedMap, 0);
+            }
+          }
+        }
+      }
+      if (state.viewYear === year) {
+        months[state.viewMonth] = {
+          verse: state.monthData.verse || '',
+          versePinned: Boolean(state.monthData.versePinned),
+          cells: state.monthData.cells || {},
+        };
+      }
+      state.wallYearCache = {
+        year,
+        months,
+        birthdays: Array.isArray(res.birthdays) ? res.birthdays : state.allBirthdays || [],
+      };
+      return state.wallYearCache;
+    } catch {
+      const fallbackMonths = {};
+      for (let m = 1; m <= 12; m++) {
+        fallbackMonths[m] =
+          state.viewYear === year && state.viewMonth === m
+            ? {
+                verse: state.monthData.verse || '',
+                versePinned: Boolean(state.monthData.versePinned),
+                cells: state.monthData.cells || {},
+              }
+            : { verse: '', versePinned: false, cells: {} };
+      }
+      state.wallYearCache = {
+        year,
+        months: fallbackMonths,
+        birthdays: state.monthBirthdays || [],
+      };
+      return state.wallYearCache;
+    }
+  }
+
+  function buildWallMiniMonthEl(year, month) {
+    let targetY = year;
+    let targetM = month;
+    if (targetM < 1) {
+      targetM = 12;
+      targetY -= 1;
+    } else if (targetM > 12) {
+      targetM = 1;
+      targetY += 1;
+    }
+
+    const box = document.createElement('div');
+    box.className = 'wc-mini-box';
+
+    const title = document.createElement('div');
+    title.className = 'wc-mini-title';
+    title.textContent = `${MONTHS_CAP[targetM - 1].slice(0, 3)} ${targetY}`;
+    box.appendChild(title);
+
+    const grid = document.createElement('div');
+    grid.className = 'wc-mini-grid';
+    ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].forEach((w) => {
+      const wd = document.createElement('span');
+      wd.className = 'wc-mini-wd';
+      wd.textContent = w;
+      grid.appendChild(wd);
+    });
+
+    const firstDow = new Date(targetY, targetM - 1, 1).getDay();
+    const daysCount = new Date(targetY, targetM, 0).getDate();
+    for (let i = 0; i < firstDow; i++) {
+      grid.appendChild(document.createElement('span'));
+    }
+    for (let d = 1; d <= daysCount; d++) {
+      const sp = document.createElement('span');
+      const dow = (firstDow + d - 1) % 7;
+      if (dow === 0) sp.className = 'wc-mini-sun';
+      sp.textContent = String(d);
+      grid.appendChild(sp);
+    }
+    box.appendChild(grid);
+    return box;
+  }
+
+  function appendWallPrintShopMarks(pageEl, opts) {
+    if (!opts.cropMarks) return;
+    ['tl', 'tr', 'bl', 'br'].forEach((pos) => {
+      const mark = document.createElement('span');
+      mark.className = `wc-crop wc-crop-${pos}`;
+      mark.setAttribute('aria-hidden', 'true');
+      pageEl.appendChild(mark);
+    });
+    const wireo = document.createElement('div');
+    wireo.className = 'wc-wireo-zone';
+    wireo.setAttribute('aria-hidden', 'true');
+    const txtL = document.createElement('span');
+    txtL.textContent = 'Margem superior gráfica';
+    const eyelet = document.createElement('span');
+    eyelet.className = 'wc-eyelet';
+    const txtR = document.createElement('span');
+    txtR.textContent = 'Furação / Wire-o';
+    wireo.append(txtL, eyelet, txtR);
+    pageEl.appendChild(wireo);
+  }
+
+  function buildWallCoverPageEl(year, opts, logoSrc, coverVerse) {
+    const page = document.createElement('section');
+    page.className = `wc-page wc-size-${opts.paper} wc-theme-${opts.theme}${opts.spec.isLandscape ? ' wc-is-landscape' : ''}`;
+    appendWallPrintShopMarks(page, opts);
+
+    const inner = document.createElement('div');
+    inner.className = 'wc-cover-inner';
+
+    const topTag = document.createElement('div');
+    topTag.className = 'wc-cover-top-tag';
+    topTag.textContent = 'Igreja Evangélica de Confissão Luterana no Brasil • IECLB';
+
+    const center = document.createElement('div');
+    center.className = 'wc-cover-center';
+
+    const medallion = document.createElement('div');
+    medallion.className = 'wc-cover-medallion';
+    const img = document.createElement('img');
+    img.src = logoSrc;
+    img.alt = 'Logo Paróquia Martim Lutero';
+    medallion.appendChild(img);
+
+    const church = document.createElement('div');
+    church.className = 'wc-cover-church';
+    church.textContent = 'Paróquia Evangélica de Confissão Luterana — Martim Lutero';
+
+    const sub = document.createElement('div');
+    sub.className = 'wc-cover-sub';
+    sub.textContent = 'Cacoal – Rondônia • Programação Litúrgica e Comunitária';
+
+    const divider = document.createElement('div');
+    divider.className = 'wc-cover-divider';
+
+    const yLabel = document.createElement('div');
+    yLabel.className = 'wc-cover-year-label';
+    yLabel.textContent = 'Calendário de Parede';
+
+    const yNum = document.createElement('div');
+    yNum.className = 'wc-cover-year';
+    yNum.textContent = String(year);
+
+    center.append(medallion, church, sub, divider, yLabel, yNum);
+
+    if (coverVerse) {
+      const verse = document.createElement('div');
+      verse.className = 'wc-cover-verse';
+      verse.textContent = `“${coverVerse}”`;
+      center.appendChild(verse);
+    }
+
+    const bottom = document.createElement('div');
+    bottom.className = 'wc-cover-bottom';
+    bottom.textContent = opts.footerText;
+
+    inner.append(topTag, center, bottom);
+    page.appendChild(inner);
+    return page;
+  }
+
+  function buildWallMonthPageEl({ year, month, monthData, birthdays, sheetIndex, totalSheets, opts, logoSrc }) {
+    const page = document.createElement('section');
+    page.className = `wc-page wc-size-${opts.paper} wc-theme-${opts.theme}${opts.spec.isLandscape ? ' wc-is-landscape' : ''}`;
+    appendWallPrintShopMarks(page, opts);
+
+    const inner = document.createElement('div');
+    inner.className = 'wc-inner';
+
+    // 1) Cabeçalho Artístico do Calendário de Parede
+    const hero = document.createElement('header');
+    hero.className = 'wc-hero';
+
+    const heroLeft = document.createElement('div');
+    heroLeft.className = 'wc-hero-left';
+
+    const medallion = document.createElement('div');
+    medallion.className = 'wc-medallion';
+    const logoImg = document.createElement('img');
+    logoImg.src = logoSrc;
+    logoImg.alt = 'Logo Paróquia Martim Lutero';
+    medallion.appendChild(logoImg);
+
+    const parishInfo = document.createElement('div');
+    parishInfo.className = 'wc-parish-info';
+    const eyebrow = document.createElement('div');
+    eyebrow.className = 'wc-eyebrow';
+    eyebrow.textContent = 'Igreja Evangélica de Confissão Luterana no Brasil • IECLB';
+    const chTitle = document.createElement('div');
+    chTitle.className = 'wc-church-title';
+    chTitle.textContent = 'Paróquia Evangélica de Confissão Luterana — Martim Lutero';
+    const chLoc = document.createElement('div');
+    chLoc.className = 'wc-church-loc';
+    chLoc.textContent = 'Cacoal – Rondônia • Calendário Litúrgico e Comunitário';
+    parishInfo.append(eyebrow, chTitle, chLoc);
+
+    heroLeft.append(medallion, parishInfo);
+
+    const heroRight = document.createElement('div');
+    heroRight.className = 'wc-hero-right';
+    const mName = document.createElement('div');
+    mName.className = 'wc-month-name';
+    mName.textContent = MONTHS_PT[month - 1];
+    const yNum = document.createElement('div');
+    yNum.className = 'wc-year-num';
+    yNum.textContent = String(year);
+    heroRight.append(mName, yNum);
+
+    hero.append(heroLeft, heroRight);
+    inner.appendChild(hero);
+
+    // 2) Faixa do Versículo / Lema (exatamente o que está cadastrado no mês, ou versículo bíblico padrão se não houver)
+    const verseText =
+      (monthData?.verse || '').trim() ||
+      (state.viewYear === year && state.viewMonth === month ? ($('calVerseText')?.textContent || '').trim() : '') ||
+      BIBLICAL_VERSES[(month - 1) % BIBLICAL_VERSES.length];
+
+    if (verseText) {
+      const ribbon = document.createElement('div');
+      ribbon.className = 'wc-verse-ribbon';
+      const ornL = document.createElement('span');
+      ornL.className = 'wc-verse-orn';
+      const vTxt = document.createElement('span');
+      vTxt.className = 'wc-verse-text';
+      vTxt.textContent = verseText;
+      const ornR = document.createElement('span');
+      ornR.className = 'wc-verse-orn';
+      ribbon.append(ornL, vTxt, ornR);
+      inner.appendChild(ribbon);
+    }
+
+    // 3) Grade Completa do Mês (preservando 100% do conteúdo original sem alterar nada)
+    const gridFrame = document.createElement('div');
+    gridFrame.className = 'wc-grid-frame';
+
+    const wdRow = document.createElement('div');
+    wdRow.className = 'wc-weekdays';
+    ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'].forEach((w) => {
+      const wd = document.createElement('div');
+      wd.className = 'wc-weekday';
+      wd.textContent = w;
+      wdRow.appendChild(wd);
+    });
+    gridFrame.appendChild(wdRow);
+
+    const grid = document.createElement('div');
+    grid.className = 'wc-grid';
+
+    const firstDayDow = new Date(year, month - 1, 1).getDay();
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const totalUsed = firstDayDow + daysInMonth;
+    const trailingPads = (7 - (totalUsed % 7)) % 7;
+    const holidays = getBrazilianHolidays(year);
+    const cellsMap = monthData?.cells || {};
+
+    const monthBirthdays = (birthdays || []).filter((b) => Number(b.month) === month);
+
+    const buildWallCell = ({ cellKey, dow, dayNum, isPad, holidayName }) => {
+      const cellData = cellsMap[cellKey] || null;
+      const cell = document.createElement('div');
+      cell.className = 'wc-cell';
+      if (dow === 0) cell.classList.add('col-sun');
+      if (dow === 6) cell.classList.add('col-sat');
+      if (isPad) cell.classList.add('is-pad');
+      if (cellData && cellData.cellColor) cell.classList.add(`theme-${cellData.cellColor}`);
+      if (cellData && cellData.isQuote) cell.classList.add('is-quote');
+
+      const hasCustomTitle = Boolean(cellData && cellData.title);
+      const putTitleNextToDate = Boolean(dayNum !== null && hasCustomTitle && !cellData.isQuote);
+      const themeImg = resolveThemeImage(cellData, hasCustomTitle ? '' : holidayName);
+
+      // Topo da célula (sem selo HOJE pois é impresso para parede)
+      if (dayNum !== null || (cellData && cellData.liturgicalColor)) {
+        const top = document.createElement('div');
+        top.className = `wc-cell-top${putTitleNextToDate ? ' has-top-title' : ''}`;
+
+        if (dayNum !== null) {
+          const numEl = document.createElement('span');
+          numEl.className = 'wc-day-num';
+          numEl.textContent = `${dayNum}.`;
+          top.appendChild(numEl);
+        }
+
+        if (putTitleNextToDate) {
+          const titleEl = document.createElement('div');
+          titleEl.className = 'wc-top-title';
+          titleEl.textContent = cellData.title;
+          top.appendChild(titleEl);
+
+          if (themeImg) {
+            const img = document.createElement('img');
+            img.className = 'wc-thumb';
+            img.src = themeImg.src.startsWith('/') ? `${window.location.origin}${themeImg.src}` : themeImg.src;
+            img.alt = themeImg.alt;
+            top.appendChild(img);
+          }
+        } else if (cellData && cellData.liturgicalColor && LIT_LABELS[cellData.liturgicalColor]) {
+          const lit = document.createElement('span');
+          lit.className = `lit-badge lit-${cellData.liturgicalColor}`;
+          lit.textContent = LIT_LABELS[cellData.liturgicalColor];
+          top.appendChild(lit);
+        }
+
+        cell.appendChild(top);
+      }
+
+      const body = document.createElement('div');
+      body.className = 'wc-cell-body';
+
+      if (cellData) {
+        const hasLitInBody = Boolean(
+          putTitleNextToDate && cellData.liturgicalColor && LIT_LABELS[cellData.liturgicalColor]
+        );
+        if (cellData.tag || hasLitInBody) {
+          const badges = document.createElement('div');
+          badges.className = 'wc-badges-row';
+          if (cellData.tag) {
+            const tagEl = document.createElement('span');
+            tagEl.className = `cell-tag ${normalizeTagClass(cellData.tag)}`;
+            tagEl.textContent = cellData.tag;
+            badges.appendChild(tagEl);
+          }
+          if (hasLitInBody) {
+            const lit = document.createElement('span');
+            lit.className = `lit-badge lit-${cellData.liturgicalColor}`;
+            lit.textContent = LIT_LABELS[cellData.liturgicalColor];
+            badges.appendChild(lit);
+          }
+          body.appendChild(badges);
+        }
+
+        if (cellData.title && !putTitleNextToDate) {
+          const tEl = document.createElement('div');
+          tEl.className = 'wc-cell-title';
+          tEl.textContent = cellData.title;
+          body.appendChild(tEl);
+        }
+
+        if (Array.isArray(cellData.schedule) && cellData.schedule.length > 0) {
+          const schedWrap = document.createElement('div');
+          schedWrap.className = 'cell-schedule';
+          cellData.schedule.forEach((item) => {
+            const row = document.createElement('div');
+            row.className = 'cell-sched-row';
+            if (item.time) {
+              const tm = document.createElement('span');
+              tm.className = 'cell-sched-time';
+              tm.textContent = item.time;
+              row.appendChild(tm);
+            }
+            const tx = document.createElement('span');
+            tx.className = 'cell-sched-text';
+            tx.textContent = item.text;
+            row.appendChild(tx);
+            schedWrap.appendChild(row);
+          });
+          body.appendChild(schedWrap);
+        }
+
+        if (cellData.notes || cellData.notesHtml) {
+          const notesEl = document.createElement('div');
+          notesEl.className = 'wc-cell-notes';
+          renderRichNotesInto(notesEl, cellData);
+          body.appendChild(notesEl);
+        }
+
+        if (Array.isArray(cellData.team) && cellData.team.length > 0) {
+          const teamEl = createTeamElement(cellData.team);
+          if (teamEl) body.appendChild(teamEl);
+        }
+      }
+
+      if (dayNum !== null) {
+        const dayBdays = monthBirthdays.filter((b) => Number(b.day) === dayNum);
+        if (dayBdays.length > 0) {
+          const bEl = document.createElement('div');
+          bEl.className = 'cell-birthday-line';
+          const bTxt = document.createElement('span');
+          bTxt.className = 'cell-birthday-text';
+          bTxt.textContent =
+            dayBdays.length === 1
+              ? `Aniv.: ${dayBdays[0].name}`
+              : `Aniv. (${dayBdays.length}): ${dayBdays.map((b) => b.name.split(' ')[0]).join(', ')}`;
+          bEl.appendChild(bTxt);
+          body.appendChild(bEl);
+        }
+      }
+
+      if (holidayName && !hasCustomTitle) {
+        const holEl = document.createElement('div');
+        holEl.className = 'wc-holiday-pill';
+        holEl.textContent = holidayName;
+        body.appendChild(holEl);
+      }
+
+      cell.appendChild(body);
+      return cell;
+    };
+
+    for (let i = 0; i < firstDayDow; i++) {
+      grid.appendChild(buildWallCell({ cellKey: `pad-start-${i}`, dow: i, dayNum: null, isPad: true, holidayName: null }));
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dow = (firstDayDow + d - 1) % 7;
+      grid.appendChild(
+        buildWallCell({
+          cellKey: `day-${d}`,
+          dow,
+          dayNum: d,
+          isPad: false,
+          holidayName: holidays[`${month}-${d}`] || null,
+        })
+      );
+    }
+    for (let j = 0; j < trailingPads; j++) {
+      const dow = (firstDayDow + daysInMonth + j) % 7;
+      grid.appendChild(buildWallCell({ cellKey: `pad-end-${j}`, dow, dayNum: null, isPad: true, holidayName: null }));
+    }
+
+    gridFrame.appendChild(grid);
+    inner.appendChild(gridFrame);
+
+    // 4) Rodapé de Gráfica (Mini-meses + Legenda Litúrgica + Rodapé Institucional)
+    const footer = document.createElement('footer');
+    footer.className = 'wc-footer';
+
+    if (opts.miniMonths) {
+      const prevMini = buildWallMiniMonthEl(year, month - 1);
+      footer.appendChild(prevMini);
+    }
+
+    const centerFoot = document.createElement('div');
+    centerFoot.className = 'wc-footer-center';
+
+    const litLegend = document.createElement('div');
+    litLegend.className = 'wc-lit-legend';
+    const litLbl = document.createElement('span');
+    litLbl.textContent = 'Cores litúrgicas:';
+    litLegend.appendChild(litLbl);
+    Object.entries(LIT_LABELS).forEach(([key, label]) => {
+      const p = document.createElement('span');
+      p.className = `lit-pill lit-${key}`;
+      p.textContent = label;
+      litLegend.appendChild(p);
+    });
+
+    const contact = document.createElement('div');
+    contact.className = 'wc-footer-contact';
+    contact.textContent = opts.footerText;
+
+    const sheetTag = document.createElement('div');
+    sheetTag.className = 'wc-footer-sheet-tag';
+    sheetTag.textContent =
+      totalSheets > 1
+        ? `Lâmina ${String(sheetIndex).padStart(2, '0')}/${String(totalSheets).padStart(2, '0')} • ${opts.spec.label} • Padrão Gráfica`
+        : `${MONTHS_CAP[month - 1]} ${year} • ${opts.spec.label} • Padrão Gráfica`;
+
+    centerFoot.append(litLegend, contact, sheetTag);
+    footer.appendChild(centerFoot);
+
+    if (opts.miniMonths) {
+      const nextMini = buildWallMiniMonthEl(year, month + 1);
+      footer.appendChild(nextMini);
+    }
+
+    inner.appendChild(footer);
+    page.appendChild(inner);
+    return page;
+  }
+
+  function fitWallCellsInRoot(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll('.wc-cell').forEach((cellEl) => {
+      const topRow = cellEl.querySelector('.wc-cell-top');
+      const topTitle = cellEl.querySelector('.wc-top-title');
+      if (topRow && topTitle && cellEl.clientHeight > 0 && topRow.offsetHeight > cellEl.clientHeight * 0.34) {
+        topTitle.style.fontSize = '9.8px';
+        topTitle.style.lineHeight = '1.12';
+      }
+      const bodyEl = cellEl.querySelector('.wc-cell-body');
+      if (bodyEl) fitCellText(bodyEl, 0.34);
+    });
+  }
+
+  function buildWallCalendarPagesList(year, opts, logoSrc) {
+    const pages = [];
+    const yearCache =
+      state.wallYearCache && state.wallYearCache.year === year
+        ? state.wallYearCache
+        : {
+            year,
+            months: {
+              [state.viewMonth]: {
+                verse: state.monthData.verse || '',
+                versePinned: Boolean(state.monthData.versePinned),
+                cells: state.monthData.cells || {},
+              },
+            },
+            birthdays: state.monthBirthdays || [],
+          };
+
+    const monthsList = opts.scope === 'full_year' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [state.viewMonth];
+    const totalSheets = monthsList.length + (opts.includeCover ? 1 : 0);
+
+    if (opts.includeCover) {
+      const coverVerse =
+        (yearCache.months?.[1]?.verse || '').trim() ||
+        (state.monthData.verse || '').trim() ||
+        'Tudo o que fizerdes, fazei-o de todo o coração (Colossenses 3. 23)';
+      pages.push(buildWallCoverPageEl(year, opts, logoSrc, coverVerse));
+    }
+
+    monthsList.forEach((m, idx) => {
+      const mData =
+        year === state.viewYear && m === state.viewMonth
+          ? {
+              verse: state.monthData.verse || '',
+              versePinned: Boolean(state.monthData.versePinned),
+              cells: state.monthData.cells || {},
+            }
+          : yearCache.months?.[m] || { verse: '', versePinned: false, cells: {} };
+
+      const sheetIndex = idx + 1 + (opts.includeCover ? 1 : 0);
+      pages.push(
+        buildWallMonthPageEl({
+          year,
+          month: m,
+          monthData: mData,
+          birthdays: yearCache.birthdays || state.monthBirthdays || [],
+          sheetIndex,
+          totalSheets,
+          opts,
+          logoSrc,
+        })
+      );
+    });
+
+    return pages;
+  }
+
+  function scaleWallPreviewShells() {
+    const stage = $('wallPreviewStage');
+    if (!stage) return;
+    const availW = Math.max(260, stage.clientWidth - 12);
+    stage.querySelectorAll('.wc-preview-shell').forEach((shell) => {
+      const page = shell.querySelector('.wc-page');
+      if (!page) return;
+      const baseW = Number(shell.dataset.baseW) || 960;
+      const baseH = Number(shell.dataset.baseH) || 1358;
+      const scale = Math.min(1, availW / baseW);
+      page.style.transform = `scale(${scale.toFixed(4)})`;
+      shell.style.height = `${Math.ceil(baseH * scale)}px`;
+    });
+  }
+
+  async function renderWallCalendarPreview() {
+    const stage = $('wallPreviewStage');
+    if (!stage) return;
+    const opts = getWallCalendarOptions();
+    const year = state.viewYear;
+
+    if (opts.scope === 'full_year' && (!state.wallYearCache || state.wallYearCache.year !== year)) {
+      stage.innerHTML = '<div class="rs-empty-box">Carregando todos os 12 meses de ' + year + ' para pré-visualização...</div>';
+      await fetchYearDataForWallCalendar(year);
+    }
+
+    const pages = buildWallCalendarPagesList(year, opts, '/images/logo-paroquia.png');
+    stage.innerHTML = '';
+
+    const metaEl = $('wallPrintSpecMeta');
+    if (metaEl) {
+      const countTxt = pages.length === 1 ? '1 lâmina pronta' : `${pages.length} páginas prontas (1 lâmina por folha)`;
+      metaEl.textContent = `${opts.spec.label} • ${countTxt} • Cores de impressão vetorial (300 DPI em PDF)`;
+    }
+
+    const previewLbl = $('wallPreviewLabel');
+    if (previewLbl) {
+      previewLbl.textContent =
+        opts.scope === 'full_year'
+          ? `Pré-visualização — Ano completo de ${year} (${pages.length} lâminas)`
+          : `Pré-visualização — ${MONTHS_CAP[state.viewMonth - 1]} de ${year}`;
+    }
+
+    pages.forEach((pageEl) => {
+      const shell = document.createElement('div');
+      shell.className = 'wc-preview-shell';
+      shell.dataset.baseW = String(opts.spec.wPx);
+      shell.dataset.baseH = String(opts.spec.hPx);
+      shell.appendChild(pageEl);
+      stage.appendChild(shell);
+    });
+
+    // Ajusta fontes em tamanho real antes de aplicar o scale visual da prévia
+    requestAnimationFrame(() => {
+      fitWallCellsInRoot(stage);
+      scaleWallPreviewShells();
+    });
+  }
+
+  async function openWallCalendarModal() {
+    const savedFooter = (() => {
+      try {
+        return localStorage.getItem(WALL_FOOTER_KEY) || '';
+      } catch {
+        return '';
+      }
+    })();
+    if (savedFooter && $('wallFooterInput')) {
+      $('wallFooterInput').value = savedFooter;
+    }
+    openModal('wallCalendarModal');
+    await renderWallCalendarPreview();
+  }
+
+  async function buildWallCalendarPrintHtml() {
+    const opts = getWallCalendarOptions();
+    const year = state.viewYear;
+    if (opts.scope === 'full_year') {
+      await fetchYearDataForWallCalendar(year);
+    }
+    const logoDataUrl = await getParishLogoDataUrl();
+    const pages = buildWallCalendarPagesList(year, opts, logoDataUrl);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'wc-doc-root';
+    pages.forEach((p) => wrap.appendChild(p));
+
+    const origin = window.location.origin;
+    let inlinedCss = '';
+    try {
+      const cssRes = await fetch('/styles.css');
+      if (cssRes.ok) inlinedCss = await cssRes.text();
+    } catch {}
+    const cssTag = inlinedCss
+      ? `<style>${inlinedCss}</style>`
+      : `<link rel="stylesheet" href="${origin}/styles.css" />`;
+
+    const monthSlug = normalizeTextForMatch(MONTHS_CAP[state.viewMonth - 1]).replace(/[^a-z0-9]+/g, '-');
+    const titleText =
+      opts.scope === 'full_year'
+        ? `Calendário de Parede ${year} — Paróquia Martim Lutero (Padrão Gráfica)`
+        : `Calendário de Parede ${MONTHS_CAP[state.viewMonth - 1]} ${year} — Paróquia Martim Lutero (Padrão Gráfica)`;
+
+    const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${titleText}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet" />
+${cssTag}
+<style>
+  @page {
+    size: ${opts.spec.cssSize};
+    margin: 0;
+  }
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #e5ebf3 !important;
+  }
+  .wc-doc-root {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    padding: 20px;
+  }
+  .wc-page {
+    transform: none !important;
+    width: ${opts.spec.wPx}px !important;
+    height: ${opts.spec.hPx}px !important;
+  }
+  @media print {
+    html, body {
+      background: #ffffff !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .wc-doc-root {
+      display: block !important;
+      padding: 0 !important;
+      gap: 0 !important;
+    }
+    .wc-page {
+      width: ${opts.spec.wMm} !important;
+      height: ${opts.spec.hMm} !important;
+      margin: 0 !important;
+      border: none !important;
+      box-shadow: none !important;
+      page-break-after: always !important;
+      break-after: page !important;
+      break-inside: avoid !important;
+    }
+    .wc-page:last-child {
+      page-break-after: auto !important;
+      break-after: auto !important;
+    }
+  }
+</style>
+</head>
+<body>
+${wrap.outerHTML}
+</body>
+</html>`;
+
+    return {
+      html,
+      opts,
+      filename:
+        opts.scope === 'full_year'
+          ? `calendario-parede-grafica-${year}.html`
+          : `calendario-parede-grafica-${monthSlug}-${year}.html`,
+    };
+  }
+
+  async function printWallCalendar() {
+    showToast('Preparando lâminas em padrão gráfica para impressão/PDF...', 'info');
+    const built = await buildWallCalendarPrintHtml();
+    if (!built) return;
+
+    const prevFrame = $('wallCalendarPrintFrame');
+    if (prevFrame) prevFrame.remove();
+
+    const iframe = document.createElement('iframe');
+    iframe.id = 'wallCalendarPrintFrame';
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.style.position = 'fixed';
+    iframe.style.left = '-9999px';
+    iframe.style.top = '0';
+    iframe.style.width = `${built.opts.spec.wPx}px`;
+    iframe.style.height = `${built.opts.spec.hPx}px`;
+    iframe.style.border = '0';
+    iframe.style.visibility = 'hidden';
+    document.body.appendChild(iframe);
+
+    const frameDoc = iframe.contentWindow?.document;
+    if (!frameDoc) {
+      iframe.remove();
+      showToast('Não foi possível abrir a impressão direta. Use "Baixar Arquivo p/ Gráfica".', 'error');
+      return;
+    }
+
+    let printed = false;
+    const finishAndPrint = () => {
+      if (printed) return;
+      printed = true;
+      try {
+        const iDoc = iframe.contentWindow.document;
+        fitWallCellsInRoot(iDoc);
+        setTimeout(() => {
+          fitWallCellsInRoot(iDoc);
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+        }, 100);
+      } catch {
+        showToast('Erro ao acionar a impressão. Tente baixar o arquivo para a gráfica.', 'error');
+      }
+    };
+
+    iframe.onload = () => {
+      const iDoc = iframe.contentWindow?.document;
+      const imgs = iDoc ? Array.from(iDoc.querySelectorAll('img')) : [];
+      const imgPromises = imgs.map((img) =>
+        img.complete
+          ? Promise.resolve()
+          : new Promise((res) => {
+              img.addEventListener('load', res, { once: true });
+              img.addEventListener('error', res, { once: true });
+            })
+      );
+      const fontsReady = iDoc?.fonts?.ready || Promise.resolve();
+      Promise.all([fontsReady, ...imgPromises])
+        .then(() => setTimeout(finishAndPrint, 120))
+        .catch(() => finishAndPrint());
+    };
+
+    frameDoc.open();
+    frameDoc.write(built.html);
+    frameDoc.close();
+    setTimeout(finishAndPrint, 1400);
+  }
+
+  async function downloadWallCalendarHtml() {
+    showToast('Gerando arquivo pronto para enviar à gráfica...', 'info');
+    const built = await buildWallCalendarPrintHtml();
+    if (!built) return;
+
+    const blob = new Blob([built.html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = built.filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Arquivo de Calendário de Parede baixado! Abra e salve como PDF ou envie à gráfica.', 'success');
+  }
+
+  // =========================
   // LISTENERS DE EVENTOS
   // =========================
   function bindEvents() {
@@ -5739,6 +6614,30 @@ ${clone.outerHTML}
       printCalendarClean();
     });
 
+    // Calendário de Parede — Padrão Gráfica
+    $('openWallCalBtn')?.addEventListener('click', () => openWallCalendarModal());
+    $('wallPaperSelect')?.addEventListener('change', () => renderWallCalendarPreview());
+    $('wallThemeSelect')?.addEventListener('change', () => renderWallCalendarPreview());
+    $('wallCropMarks')?.addEventListener('change', () => renderWallCalendarPreview());
+    $('wallMiniMonths')?.addEventListener('change', () => renderWallCalendarPreview());
+    $('wallIncludeCover')?.addEventListener('change', () => renderWallCalendarPreview());
+    $('wallScopeSelect')?.addEventListener('change', (e) => {
+      if (e.target.value === 'full_year' && $('wallIncludeCover')) {
+        $('wallIncludeCover').checked = true;
+      }
+      renderWallCalendarPreview();
+    });
+    let wallFooterTimer = null;
+    $('wallFooterInput')?.addEventListener('input', (e) => {
+      try {
+        localStorage.setItem(WALL_FOOTER_KEY, e.target.value);
+      } catch {}
+      clearTimeout(wallFooterTimer);
+      wallFooterTimer = setTimeout(() => renderWallCalendarPreview(), 160);
+    });
+    $('printWallCalBtn')?.addEventListener('click', () => printWallCalendar());
+    $('downloadWallCalBtn')?.addEventListener('click', () => downloadWallCalendarHtml());
+
     // Busca
     $('openSearchBtn').addEventListener('click', () => {
       openModal('searchModal');
@@ -5975,7 +6874,10 @@ ${clone.outerHTML}
     let resizeTimer = null;
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => fitAllCellTexts(), 100);
+      resizeTimer = setTimeout(() => {
+        fitAllCellTexts();
+        scaleWallPreviewShells();
+      }, 100);
     });
     window.addEventListener('beforeprint', () => {
       stopVerseRotation();

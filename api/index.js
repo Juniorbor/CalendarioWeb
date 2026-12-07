@@ -784,6 +784,23 @@ module.exports = async function handler(req, res) {
       if (!Number.isInteger(y) || y < 1900 || y > 2200) {
         return sendJson(res, 400, { error: 'Ano inválido.' });
       }
+      if (urlObj.searchParams.get('detailed') === '1') {
+        const detailedMonths = {};
+        for (let m = 1; m <= 12; m++) {
+          const mKey = `${y}-${String(m).padStart(2, '0')}`;
+          const mData = db.months[mKey] || { verse: '', versePinned: false, cells: {} };
+          detailedMonths[m] = {
+            verse: mData.verse || '',
+            versePinned: Boolean(mData.versePinned),
+            cells: filterCellsForPublic(mData.cells || {}),
+          };
+        }
+        return sendJson(res, 200, {
+          year: y,
+          months: detailedMonths,
+          birthdays: db.birthdays || [],
+        });
+      }
       return sendJson(res, 200, { year: y, months: buildYearSummary(db, y) });
     }
 

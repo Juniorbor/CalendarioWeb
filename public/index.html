@@ -257,6 +257,7 @@
                 <button type="button" id="exportPngBtn" class="menu-item" role="menuitem">Baixar imagem para WhatsApp</button>
                 <button type="button" id="shareLinkBtn" class="menu-item admin-only" role="menuitem">Copiar link da Comunidade</button>
                 <button type="button" id="printBtn" class="menu-item" role="menuitem">Imprimir calendário (mural)</button>
+                <button type="button" id="openWallCalBtn" class="menu-item" role="menuitem">Calendário de parede (padrão gráfica)</button>
                 <button type="button" id="installPwaBtn" class="menu-item" role="menuitem">Instalar como aplicativo no celular</button>
               </div>
 
@@ -984,6 +985,86 @@
             <div id="rsDocFooterNote" class="rs-doc-footer-note"></div>
           </footer>
         </article>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CALENDÁRIO DE PAREDE (PADRÃO GRÁFICA) -->
+  <div id="wallCalendarModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="wallCalendarModalTitle">
+    <div class="modal-card modal-xl wall-modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="wallCalendarModalTitle">Calendário de Parede — Padrão Gráfica</h2>
+          <p class="modal-sub">Gere a arte pronta em PDF para enviar diretamente à gráfica, mantendo intacto todo o conteúdo do calendário.</p>
+        </div>
+        <button type="button" class="modal-close" data-close="wallCalendarModal" aria-label="Fechar">✕</button>
+      </div>
+
+      <div class="modal-body wall-modal-body">
+        <div class="wall-controls">
+          <div class="wall-controls-grid">
+            <div class="field">
+              <label for="wallPaperSelect">Formato do papel (gráfica)</label>
+              <select id="wallPaperSelect">
+                <option value="a3-portrait">A3 Retrato — 297 × 420 mm (Clássico de Parede)</option>
+                <option value="a3-landscape">A3 Paisagem — 420 × 297 mm (Amplo de Parede)</option>
+                <option value="a4-portrait">A4 Retrato — 210 × 297 mm (Folhinha / Parede Compacto)</option>
+                <option value="a4-landscape">A4 Paisagem — 297 × 210 mm (Mural Horizontal)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="wallScopeSelect">Lâminas para impressão</label>
+              <select id="wallScopeSelect">
+                <option value="current_month">Mês atual (1 lâmina)</option>
+                <option value="full_year">Ano inteiro — 12 lâminas (Janeiro a Dezembro)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="wallThemeSelect">Estilo visual / Paleta da gráfica</label>
+              <select id="wallThemeSelect">
+                <option value="classic-gold">Clássico Luterano (Azul Marinho &amp; Dourado)</option>
+                <option value="royal-blue">Azul Paroquial (Moderno &amp; Limpo)</option>
+                <option value="burgundy-gold">Vinho &amp; Dourado (Solene / Litúrgico)</option>
+                <option value="emerald-gold">Verde Esperança (Comunidade)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="wallFooterInput">Rodapé institucional (exibido na base da folha — opcional adicionar telefone, endereço ou Instagram)</label>
+            <input id="wallFooterInput" type="text" maxlength="180" value="Paróquia Evangélica de Confissão Luterana — Martim Lutero • IECLB • Cacoal – RO" />
+          </div>
+
+          <div class="wall-toggles-row">
+            <label class="checkbox-row">
+              <input type="checkbox" id="wallCropMarks" checked />
+              <span>Marcas de corte e margem de furação / wire-o (padrão gráfica)</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="wallMiniMonths" checked />
+              <span>Mini-calendários (mês anterior e seguinte)</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="wallIncludeCover" />
+              <span>Incluir Capa Oficial do Ano</span>
+            </label>
+          </div>
+
+          <div class="report-actions-bar">
+            <div id="wallPrintSpecMeta" class="report-bday-meta"></div>
+            <div class="report-action-btns">
+              <button type="button" id="downloadWallCalBtn" class="btn btn-outline btn-sm">Baixar Arquivo p/ Gráfica (.html)</button>
+              <button type="button" id="printWallCalBtn" class="btn btn-primary btn-sm">Imprimir / Salvar PDF para Gráfica</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="wall-preview-bar">
+          <span id="wallPreviewLabel">Pré-visualização fiel da lâmina para gráfica</span>
+          <span class="wall-preview-tip">Dica na janela de impressão: escolha "Salvar como PDF", selecione o mesmo formato (A3 ou A4), marque "Gráficos de segundo plano" e margens "Nenhuma".</span>
+        </div>
+
+        <div id="wallPreviewStage" class="wall-preview-stage" aria-label="Pré-visualização do Calendário de Parede"></div>
       </div>
     </div>
   </div>
