@@ -2112,10 +2112,10 @@
     requestAnimationFrame(() => fitAllCellTexts());
   }
 
-  function fitCellText(bodyEl, minScale = 0.34) {
+  function fitCellText(bodyEl, minScale = 0.48) {
     if (!bodyEl || !bodyEl.childElementCount) return;
     bodyEl.style.setProperty('--fit-scale', '1');
-    if (bodyEl.scrollHeight <= bodyEl.clientHeight + 1 && bodyEl.scrollWidth <= bodyEl.clientWidth + 1) {
+    if (bodyEl.scrollHeight <= bodyEl.clientHeight + 2) {
       return;
     }
     let low = minScale;
@@ -2124,7 +2124,7 @@
     for (let i = 0; i < 10; i++) {
       const mid = (low + high) / 2;
       bodyEl.style.setProperty('--fit-scale', mid.toFixed(3));
-      if (bodyEl.scrollHeight <= bodyEl.clientHeight + 1 && bodyEl.scrollWidth <= bodyEl.clientWidth + 1) {
+      if (bodyEl.scrollHeight <= bodyEl.clientHeight + 2) {
         best = mid;
         low = mid;
       } else {
@@ -2140,13 +2140,13 @@
       if (isPrint) {
         const topRow = cellEl.querySelector('.cell-top-row');
         const topTitle = cellEl.querySelector('.cell-top-title');
-        if (topRow && topTitle && cellEl.clientHeight > 0 && topRow.offsetHeight > cellEl.clientHeight * 0.36) {
-          topTitle.style.fontSize = '9.8px';
-          topTitle.style.lineHeight = '1.12';
+        if (topRow && topTitle && cellEl.clientHeight > 0 && topRow.offsetHeight > cellEl.clientHeight * 0.42) {
+          topTitle.style.fontSize = '11.5px';
+          topTitle.style.lineHeight = '1.14';
         }
       }
       const bodyEl = cellEl.querySelector('.cell-body');
-      if (bodyEl) fitCellText(bodyEl, 0.34);
+      if (bodyEl) fitCellText(bodyEl, isPrint ? 0.55 : 0.45);
     });
   }
 
@@ -2190,15 +2190,15 @@
     const prevFrame = $('calendarPrintFrame');
     if (prevFrame) prevFrame.remove();
 
-    // Iframe com largura exata da folha A4 Paisagem (285mm úteis = 1076px) para calcular ajuste perfeito de fontes sem cortar texto
+    // Iframe com largura exata da folha A4 Paisagem (289mm úteis = 1092px) para calcular ajuste perfeito de fontes sem cortar texto
     const iframe = document.createElement('iframe');
     iframe.id = 'calendarPrintFrame';
     iframe.setAttribute('aria-hidden', 'true');
     iframe.style.position = 'fixed';
     iframe.style.left = '-9999px';
     iframe.style.top = '0';
-    iframe.style.width = '1076px';
-    iframe.style.height = '748px';
+    iframe.style.width = '1092px';
+    iframe.style.height = '763px';
     iframe.style.border = '0';
     iframe.style.visibility = 'hidden';
     document.body.appendChild(iframe);
@@ -2223,7 +2223,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="${origin}/styles.css" />
 <style>
-  @page { size: A4 landscape; margin: 6mm; }
+  @page { size: A4 landscape; margin: 4mm; }
   html, body { width: 100%; margin: 0; padding: 0; background: #ffffff; }
 </style>
 </head>
@@ -5233,8 +5233,8 @@ ${clone.outerHTML}
   const WALL_PAPER_SPECS = {
     'a3-portrait': {
       cssSize: 'A3 portrait',
-      wPx: 960,
-      hPx: 1358,
+      wPx: 1122,
+      hPx: 1587,
       wMm: '297mm',
       hMm: '420mm',
       isLandscape: false,
@@ -5242,8 +5242,8 @@ ${clone.outerHTML}
     },
     'a3-landscape': {
       cssSize: 'A3 landscape',
-      wPx: 1240,
-      hPx: 877,
+      wPx: 1587,
+      hPx: 1122,
       wMm: '420mm',
       hMm: '297mm',
       isLandscape: true,
@@ -5273,6 +5273,7 @@ ${clone.outerHTML}
     const paper = $('wallPaperSelect')?.value || 'a3-portrait';
     const scope = $('wallScopeSelect')?.value || 'current_month';
     const theme = $('wallThemeSelect')?.value || 'classic-gold';
+    const fontScale = $('wallFontScaleSelect')?.value || 'large';
     const footerText =
       ($('wallFooterInput')?.value || '').trim() ||
       'Paróquia Evangélica de Confissão Luterana — Martim Lutero • IECLB • Cacoal – RO';
@@ -5280,7 +5281,7 @@ ${clone.outerHTML}
     const miniMonths = Boolean($('wallMiniMonths')?.checked);
     const includeCover = Boolean($('wallIncludeCover')?.checked);
     const spec = WALL_PAPER_SPECS[paper] || WALL_PAPER_SPECS['a3-portrait'];
-    return { paper, scope, theme, footerText, cropMarks, miniMonths, includeCover, spec };
+    return { paper, scope, theme, fontScale, footerText, cropMarks, miniMonths, includeCover, spec };
   }
 
   async function fetchYearDataForWallCalendar(year) {
@@ -5401,7 +5402,7 @@ ${clone.outerHTML}
 
   function buildWallCoverPageEl(year, opts, logoSrc, coverVerse) {
     const page = document.createElement('section');
-    page.className = `wc-page wc-size-${opts.paper} wc-theme-${opts.theme}${opts.spec.isLandscape ? ' wc-is-landscape' : ''}`;
+    page.className = `wc-page wc-size-${opts.paper} wc-theme-${opts.theme} wc-font-${opts.fontScale}${opts.spec.isLandscape ? ' wc-is-landscape' : ''}`;
     appendWallPrintShopMarks(page, opts);
 
     const inner = document.createElement('div');
@@ -5460,7 +5461,7 @@ ${clone.outerHTML}
 
   function buildWallMonthPageEl({ year, month, monthData, birthdays, sheetIndex, totalSheets, opts, logoSrc }) {
     const page = document.createElement('section');
-    page.className = `wc-page wc-size-${opts.paper} wc-theme-${opts.theme}${opts.spec.isLandscape ? ' wc-is-landscape' : ''}`;
+    page.className = `wc-page wc-size-${opts.paper} wc-theme-${opts.theme} wc-font-${opts.fontScale}${opts.spec.isLandscape ? ' wc-is-landscape' : ''}`;
     appendWallPrintShopMarks(page, opts);
 
     const inner = document.createElement('div');
@@ -5772,12 +5773,17 @@ ${clone.outerHTML}
     rootEl.querySelectorAll('.wc-cell').forEach((cellEl) => {
       const topRow = cellEl.querySelector('.wc-cell-top');
       const topTitle = cellEl.querySelector('.wc-top-title');
-      if (topRow && topTitle && cellEl.clientHeight > 0 && topRow.offsetHeight > cellEl.clientHeight * 0.34) {
-        topTitle.style.fontSize = '9.8px';
-        topTitle.style.lineHeight = '1.12';
+      if (topTitle) {
+        topTitle.style.fontSize = '';
+        topTitle.style.lineHeight = '';
+      }
+      if (topRow && topTitle && cellEl.clientHeight > 0 && topRow.offsetHeight > cellEl.clientHeight * 0.44) {
+        const curPx = parseFloat(window.getComputedStyle(topTitle).fontSize) || 14;
+        topTitle.style.fontSize = `${Math.max(12, curPx * 0.85).toFixed(1)}px`;
+        topTitle.style.lineHeight = '1.14';
       }
       const bodyEl = cellEl.querySelector('.wc-cell-body');
-      if (bodyEl) fitCellText(bodyEl, 0.34);
+      if (bodyEl) fitCellText(bodyEl, 0.56);
     });
   }
 
@@ -5844,8 +5850,8 @@ ${clone.outerHTML}
     stage.querySelectorAll('.wc-preview-shell').forEach((shell) => {
       const page = shell.querySelector('.wc-page');
       if (!page) return;
-      const baseW = Number(shell.dataset.baseW) || 960;
-      const baseH = Number(shell.dataset.baseH) || 1358;
+      const baseW = Number(shell.dataset.baseW) || 1122;
+      const baseH = Number(shell.dataset.baseH) || 1587;
       const scale = Math.min(1, availW / baseW);
       page.style.transform = `scale(${scale.toFixed(4)})`;
       shell.style.height = `${Math.ceil(baseH * scale)}px`;
@@ -6006,6 +6012,36 @@ ${cssTag}
 </head>
 <body>
 ${wrap.outerHTML}
+<script>
+(function(){
+  function fitAll(){
+    document.querySelectorAll('.wc-cell').forEach(function(cell){
+      var topRow = cell.querySelector('.wc-cell-top');
+      var topTitle = cell.querySelector('.wc-top-title');
+      if (topTitle) { topTitle.style.fontSize = ''; topTitle.style.lineHeight = ''; }
+      if (topRow && topTitle && cell.clientHeight > 0 && topRow.offsetHeight > cell.clientHeight * 0.44) {
+        var curPx = parseFloat(getComputedStyle(topTitle).fontSize) || 14;
+        topTitle.style.fontSize = Math.max(12, curPx * 0.85).toFixed(1) + 'px';
+        topTitle.style.lineHeight = '1.14';
+      }
+      var body = cell.querySelector('.wc-cell-body');
+      if (!body) return;
+      body.style.setProperty('--fit-scale', '1');
+      if (body.clientHeight < 12 || body.scrollHeight <= body.clientHeight + 2) return;
+      var lo = 0.56, hi = 1, best = lo;
+      for (var i = 0; i < 8; i++) {
+        var mid = (lo + hi) / 2;
+        body.style.setProperty('--fit-scale', mid.toFixed(3));
+        if (body.scrollHeight <= body.clientHeight + 2) { best = mid; lo = mid; } else { hi = mid; }
+      }
+      body.style.setProperty('--fit-scale', best.toFixed(3));
+    });
+  }
+  window.addEventListener('load', function(){
+    if (document.fonts && document.fonts.ready) { document.fonts.ready.then(fitAll); } else { fitAll(); }
+  });
+})();
+</script>
 </body>
 </html>`;
 
@@ -6617,6 +6653,7 @@ ${wrap.outerHTML}
     // Calendário de Parede — Padrão Gráfica
     $('openWallCalBtn')?.addEventListener('click', () => openWallCalendarModal());
     $('wallPaperSelect')?.addEventListener('change', () => renderWallCalendarPreview());
+    $('wallFontScaleSelect')?.addEventListener('change', () => renderWallCalendarPreview());
     $('wallThemeSelect')?.addEventListener('change', () => renderWallCalendarPreview());
     $('wallCropMarks')?.addEventListener('change', () => renderWallCalendarPreview());
     $('wallMiniMonths')?.addEventListener('change', () => renderWallCalendarPreview());
