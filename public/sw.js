@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calendario-ieclb-v2';
+const CACHE_NAME = 'calendario-ieclb-v3';
 const STATIC_ASSETS = [
   '/',
   '/comunidade',

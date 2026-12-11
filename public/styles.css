@@ -2975,13 +2975,13 @@ body {
   color: #ffffff !important;
 }
 
-@media (max-width: 960px) {
+@media screen and (max-width: 960px) {
   .year-overview-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 520px) {
+@media screen and (max-width: 520px) {
   .year-overview-grid {
     grid-template-columns: 1fr;
   }
@@ -2990,7 +2990,7 @@ body {
 /* =========================
    RESPONSIVIDADE (TABLET & CELULAR)
    ========================= */
-@media (max-width: 1024px) {
+@media screen and (max-width: 1024px) {
   .calendar-stage {
     padding: 8px;
     overflow-x: auto;
@@ -3007,7 +3007,7 @@ body {
   }
 }
 
-@media (max-width: 900px) {
+@media screen and (max-width: 900px) {
   .topbar {
     padding: 8px 12px;
   }
@@ -3125,7 +3125,7 @@ body {
   }
 }
 
-@media (max-width: 460px) {
+@media screen and (max-width: 460px) {
   .hide-on-xs {
     display: none;
   }
@@ -5021,25 +5021,37 @@ body {
 /* =========================
    MODO IMPRESSÃO LIMPA DO CALENDÁRIO (A4 PAISAGEM — 1 FOLHA PERFEITA)
    ========================= */
+html:has(body.calendar-print-doc),
 body.calendar-print-doc {
   background: #ffffff !important;
   margin: 0 !important;
   padding: 0 !important;
-  overflow: visible !important;
+  width: 100% !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+  overflow: hidden !important;
 }
 
 body.calendar-print-doc .calendar-frame {
+  display: flex !important;
+  flex-direction: column !important;
   box-shadow: none !important;
   width: 100% !important;
+  height: calc(100vh - 1.5mm) !important;
+  max-height: calc(100vh - 1.5mm) !important;
   min-width: 0 !important;
+  box-sizing: border-box !important;
   border-radius: 4px !important;
   border: 1.5px solid #94a3b8 !important;
   overflow: hidden !important;
+  page-break-inside: avoid !important;
+  break-inside: avoid !important;
 }
 
 body.calendar-print-doc .cal-theme-banner {
   width: 100% !important;
-  height: 64px !important;
+  height: 60px !important;
+  flex-shrink: 0 !important;
   background: linear-gradient(90deg, #4377a7 0%, #4377a7 35%, #497aab 65%, #497aab 100%) !important;
   display: flex !important;
   align-items: center !important;
@@ -5076,6 +5088,7 @@ body.calendar-print-doc .print-parish-sub {
 }
 
 body.calendar-print-doc .cal-top-header {
+  flex-shrink: 0 !important;
   gap: 0 !important;
   background: #1e3a5f !important;
   border-bottom: 1px solid #94a3b8 !important;
@@ -5083,19 +5096,19 @@ body.calendar-print-doc .cal-top-header {
 
 body.calendar-print-doc .cal-month-box,
 body.calendar-print-doc .cal-year-box {
-  padding: 6px 8px !important;
-  font-size: 17.5px !important;
+  padding: 5px 8px !important;
+  font-size: 16.5px !important;
 }
 
 body.calendar-print-doc .cal-verse-box {
-  padding: 5px 12px !important;
+  padding: 4px 12px !important;
   border-left: 1px solid #cbd5e1 !important;
   border-right: 1px solid #cbd5e1 !important;
 }
 
 body.calendar-print-doc .cal-verse-text {
-  font-size: 14.5px !important;
-  line-height: 1.22 !important;
+  font-size: 13.5px !important;
+  line-height: 1.2 !important;
 }
 
 body.calendar-print-doc .verse-edit-badge,
@@ -5106,14 +5119,15 @@ body.calendar-print-doc .agenda-list {
 }
 
 body.calendar-print-doc .cal-weekdays {
+  flex-shrink: 0 !important;
   display: grid !important;
   gap: 0 !important;
   border-bottom: 1px solid #94a3b8 !important;
 }
 
 body.calendar-print-doc .cal-weekday {
-  padding: 5px 4px !important;
-  font-size: 12.5px !important;
+  padding: 4px 4px !important;
+  font-size: 12px !important;
   border-right: 1px solid rgba(255, 255, 255, 0.25) !important;
 }
 
@@ -5122,30 +5136,34 @@ body.calendar-print-doc .cal-weekday:last-child {
 }
 
 body.calendar-print-doc .cal-grid {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
   display: grid !important;
   gap: 0 !important;
   background: #ffffff !important;
-  grid-auto-rows: 129px !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(5, minmax(0, 1fr)) !important;
+  grid-auto-rows: minmax(0, 1fr) !important;
 }
 
 body.calendar-print-doc .cal-grid[data-rows="4"] {
-  grid-auto-rows: 161px !important;
+  grid-template-rows: repeat(4, minmax(0, 1fr)) !important;
 }
 
 body.calendar-print-doc .cal-grid[data-rows="5"] {
-  grid-auto-rows: 129px !important;
+  grid-template-rows: repeat(5, minmax(0, 1fr)) !important;
 }
 
 body.calendar-print-doc .cal-grid[data-rows="6"] {
-  grid-auto-rows: 107px !important;
+  grid-template-rows: repeat(6, minmax(0, 1fr)) !important;
 }
 
 body.calendar-print-doc .cal-cell {
   min-width: 0 !important;
   box-sizing: border-box !important;
-  height: 129px !important;
-  min-height: 129px !important;
-  max-height: 129px !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
   padding: 4px 5px !important;
   gap: 2.5px !important;
   border-right: 1px solid #cbd5e1 !important;
@@ -5155,16 +5173,12 @@ body.calendar-print-doc .cal-cell {
   break-inside: avoid !important;
 }
 
-body.calendar-print-doc .cal-grid[data-rows="4"] .cal-cell {
-  height: 161px !important;
-  min-height: 161px !important;
-  max-height: 161px !important;
-}
-
+body.calendar-print-doc .cal-grid[data-rows="4"] .cal-cell,
+body.calendar-print-doc .cal-grid[data-rows="5"] .cal-cell,
 body.calendar-print-doc .cal-grid[data-rows="6"] .cal-cell {
-  height: 107px !important;
-  min-height: 107px !important;
-  max-height: 107px !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
 }
 
 body.calendar-print-doc .cal-cell.is-row-end {
@@ -5311,8 +5325,22 @@ body.calendar-print-doc .theme-thumb-sm {
     print-color-adjust: exact !important;
   }
 
-  body {
+  html:has(body:not(.printing-report)),
+  body:not(.printing-report) {
     background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    overflow: hidden !important;
+  }
+
+  body:not(.printing-report) #appView {
+    min-height: 0 !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    overflow: hidden !important;
   }
 
   .no-print,
@@ -5326,7 +5354,8 @@ body.calendar-print-doc .theme-thumb-sm {
 
   .cal-theme-banner {
     width: 100% !important;
-    height: 64px !important;
+    height: 60px !important;
+    flex-shrink: 0 !important;
     background: linear-gradient(90deg, #4377a7 0%, #4377a7 35%, #497aab 65%, #497aab 100%) !important;
     display: flex !important;
     align-items: center !important;
@@ -5363,44 +5392,57 @@ body.calendar-print-doc .theme-thumb-sm {
 
   .calendar-stage {
     padding: 0 !important;
+    margin: 0 !important;
+    height: 100% !important;
+    overflow: hidden !important;
   }
 
   .calendar-frame {
+    display: flex !important;
+    flex-direction: column !important;
     box-shadow: none !important;
     width: 100% !important;
+    height: calc(100vh - 1.5mm) !important;
+    max-height: calc(100vh - 1.5mm) !important;
+    box-sizing: border-box !important;
     border-radius: 4px !important;
     border: 1.5px solid #94a3b8 !important;
     min-width: 0 !important;
+    overflow: hidden !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
   }
 
   .cal-top-header {
+    flex-shrink: 0 !important;
     gap: 0 !important;
     border-bottom: 1px solid #94a3b8 !important;
   }
 
   .cal-month-box,
   .cal-year-box {
-    padding: 6px 8px !important;
-    font-size: 17.5px !important;
+    padding: 5px 8px !important;
+    font-size: 16.5px !important;
   }
 
   .cal-verse-box {
-    padding: 5px 12px !important;
+    padding: 4px 12px !important;
   }
 
   .cal-verse-text {
-    font-size: 14.5px !important;
+    font-size: 13.5px !important;
   }
 
   .cal-weekdays {
+    flex-shrink: 0 !important;
     display: grid !important;
     gap: 0 !important;
     border-bottom: 1px solid #94a3b8 !important;
   }
 
   .cal-weekday {
-    padding: 5px 4px !important;
-    font-size: 12.5px !important;
+    padding: 4px 4px !important;
+    font-size: 12px !important;
   }
 
   .agenda-list {
@@ -5408,44 +5450,49 @@ body.calendar-print-doc .theme-thumb-sm {
   }
 
   .cal-grid {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
     display: grid !important;
     gap: 0 !important;
     background: #ffffff !important;
-    grid-auto-rows: 129px !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(5, minmax(0, 1fr)) !important;
+    grid-auto-rows: minmax(0, 1fr) !important;
   }
 
   .cal-grid[data-rows="4"] {
-    grid-auto-rows: 161px !important;
+    grid-template-rows: repeat(4, minmax(0, 1fr)) !important;
+  }
+
+  .cal-grid[data-rows="5"] {
+    grid-template-rows: repeat(5, minmax(0, 1fr)) !important;
   }
 
   .cal-grid[data-rows="6"] {
-    grid-auto-rows: 107px !important;
+    grid-template-rows: repeat(6, minmax(0, 1fr)) !important;
   }
 
   .cal-cell {
     min-width: 0 !important;
     box-sizing: border-box !important;
-    height: 129px !important;
-    min-height: 129px !important;
-    max-height: 129px !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
     padding: 4px 5px !important;
     gap: 2.5px !important;
     border-right: 1px solid #cbd5e1 !important;
     border-bottom: 1px solid #cbd5e1 !important;
     box-shadow: none !important;
+    overflow: hidden !important;
     break-inside: avoid;
   }
 
-  .cal-grid[data-rows="4"] .cal-cell {
-    height: 161px !important;
-    min-height: 161px !important;
-    max-height: 161px !important;
-  }
-
+  .cal-grid[data-rows="4"] .cal-cell,
+  .cal-grid[data-rows="5"] .cal-cell,
   .cal-grid[data-rows="6"] .cal-cell {
-    height: 107px !important;
-    min-height: 107px !important;
-    max-height: 107px !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
   }
 
   .cal-cell.is-row-end {

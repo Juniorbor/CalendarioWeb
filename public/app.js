@@ -2395,7 +2395,7 @@
     const prevFrame = $('calendarPrintFrame');
     if (prevFrame) prevFrame.remove();
 
-    // Iframe com dimensões exatas da folha A4 Paisagem com margens de 2,5mm nos 4 lados (292mm × 205mm = 1104px × 775px)
+    // Iframe com dimensões exatas da folha A4 Paisagem com margens de 2,5mm nos 4 lados (292mm × 205mm = 1104px × 774px)
     const iframe = document.createElement('iframe');
     iframe.id = 'calendarPrintFrame';
     iframe.setAttribute('aria-hidden', 'true');
@@ -2403,7 +2403,7 @@
     iframe.style.left = '-9999px';
     iframe.style.top = '0';
     iframe.style.width = '1104px';
-    iframe.style.height = '775px';
+    iframe.style.height = '774px';
     iframe.style.border = '0';
     iframe.style.visibility = 'hidden';
     document.body.appendChild(iframe);
@@ -2438,7 +2438,15 @@
 ${cssTag}
 <style>
   @page { size: A4 landscape; margin: 2.5mm; }
-  html, body { width: 100%; margin: 0; padding: 0; background: #ffffff; }
+  html, body {
+    width: 100% !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    overflow: hidden !important;
+  }
 </style>
 </head>
 <body class="calendar-print-doc">
@@ -2451,13 +2459,17 @@ ${clone.outerHTML}
       if (printed) return;
       printed = true;
       try {
-        const iDoc = iframe.contentWindow.document;
+        const iWin = iframe.contentWindow;
+        const iDoc = iWin.document;
+        iWin.addEventListener('beforeprint', () => {
+          fitAllCellTextsInRoot(iDoc.querySelector('#calGrid'), true);
+        });
         fitAllCellTextsInRoot(iDoc.querySelector('#calGrid'), true);
         // Segunda passada após ajuste de títulos longos
         setTimeout(() => {
           fitAllCellTextsInRoot(iDoc.querySelector('#calGrid'), true);
-          iframe.contentWindow.focus();
-          iframe.contentWindow.print();
+          iWin.focus();
+          iWin.print();
           startVerseRotation();
         }, 80);
       } catch {
@@ -6281,21 +6293,29 @@ ${cssTag}
       background: #ffffff !important;
       margin: 0 !important;
       padding: 0 !important;
+      width: 100% !important;
+      ${pages.length === 1 ? 'height: 100vh !important; max-height: 100vh !important; overflow: hidden !important;' : ''}
     }
     .wc-doc-root {
       display: block !important;
       padding: 0 !important;
+      margin: 0 !important;
       gap: 0 !important;
     }
     .wc-page {
-      width: ${opts.spec.wMm} !important;
-      height: ${opts.spec.hMm} !important;
+      width: 100vw !important;
+      max-width: 100% !important;
+      height: calc(100vh - 1.5mm) !important;
+      max-height: calc(100vh - 1.5mm) !important;
       margin: 0 !important;
       border: none !important;
       box-shadow: none !important;
-      page-break-after: always !important;
-      break-after: page !important;
+      overflow: hidden !important;
+      box-sizing: border-box !important;
+      page-break-inside: avoid !important;
       break-inside: avoid !important;
+      page-break-after: ${pages.length > 1 ? 'always' : 'auto'} !important;
+      break-after: ${pages.length > 1 ? 'page' : 'auto'} !important;
     }
     .wc-page:last-child {
       page-break-after: auto !important;
