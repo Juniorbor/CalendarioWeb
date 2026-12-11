@@ -2033,6 +2033,75 @@
     }
   }
 
+  function padCellHasContent(cellData) {
+    if (!cellData) return false;
+    return Boolean(
+      (cellData.title && String(cellData.title).trim()) ||
+        (cellData.notes && String(cellData.notes).trim()) ||
+        (cellData.notesHtml && String(cellData.notesHtml).trim()) ||
+        (cellData.tag && String(cellData.tag).trim()) ||
+        (cellData.liturgicalColor && String(cellData.liturgicalColor).trim()) ||
+        (Array.isArray(cellData.schedules) && cellData.schedules.length > 0) ||
+        (Array.isArray(cellData.team) && cellData.team.length > 0)
+    );
+  }
+
+  // Agrupa os quadrados sem datas (antes do dia 1 ou após o último dia) em um único quadrado sem divisórias
+  function buildPadRuns(prefix, count, startDow, cellsMap) {
+    if (!count || count <= 0) return [];
+    const filledIndices = [];
+    for (let k = 0; k < count; k++) {
+      if (padCellHasContent(cellsMap[`${prefix}${k}`])) {
+        filledIndices.push(k);
+      }
+    }
+    if (filledIndices.length <= 1) {
+      const key = filledIndices.length === 1 ? `${prefix}${filledIndices[0]}` : `${prefix}0`;
+      return [
+        {
+          cellKey: key,
+          dow: startDow,
+          endDow: startDow + count - 1,
+          colSpan: count,
+          isMerged: count > 1,
+          cellData: cellsMap[key] || null,
+        },
+      ];
+    }
+    const runs = [];
+    let idx = 0;
+    while (idx < count) {
+      const key = `${prefix}${idx}`;
+      if (padCellHasContent(cellsMap[key])) {
+        runs.push({
+          cellKey: key,
+          dow: startDow + idx,
+          endDow: startDow + idx,
+          colSpan: 1,
+          isMerged: false,
+          cellData: cellsMap[key] || null,
+        });
+        idx += 1;
+      } else {
+        const runStart = idx;
+        while (idx < count && !padCellHasContent(cellsMap[`${prefix}${idx}`])) {
+          idx += 1;
+        }
+        const span = idx - runStart;
+        const runKey = `${prefix}${runStart}`;
+        runs.push({
+          cellKey: runKey,
+          dow: startDow + runStart,
+          endDow: startDow + idx - 1,
+          colSpan: span,
+          isMerged: span > 1,
+          cellData: cellsMap[runKey] || null,
+        });
+      }
+    }
+    return runs;
+  }
+
   function renderCalendar() {
     const year = state.viewYear;
     const month = state.viewMonth;
@@ -2051,20 +2120,23 @@
     grid.innerHTML = '';
     grid.dataset.rows = String(totalRows);
 
-    // 1. Quadrados iniciais antes do dia 1 (editáveis para citações/notas)
-    for (let i = 0; i < firstDayDow; i++) {
-      const cellKey = `pad-start-${i}`;
+    // 1. Quadrados iniciais antes do dia 1 (unificados sem divisórias em um único quadrado)
+    const startPadRuns = buildPadRuns('pad-start-', firstDayDow, 0, state.monthData.cells);
+    startPadRuns.forEach((run) => {
       grid.appendChild(
         buildCellElement({
-          cellKey,
-          dow: i,
+          cellKey: run.cellKey,
+          dow: run.dow,
+          endDow: run.endDow,
+          colSpan: run.colSpan,
+          isMerged: run.isMerged,
           dayNum: null,
           isPad: true,
           holidayName: null,
-          cellData: state.monthData.cells[cellKey] || null,
+          cellData: run.cellData,
         })
       );
-    }
+    });
 
     // 2. Quadrados dos dias reais do mês (1 até daysInMonth)
     for (let day = 1; day <= daysInMonth; day++) {
@@ -2075,6 +2147,9 @@
         buildCellElement({
           cellKey,
           dow,
+          endDow: dow,
+          colSpan: 1,
+          isMerged: false,
           dayNum: day,
           isPad: false,
           holidayName,
@@ -2083,21 +2158,24 @@
       );
     }
 
-    // 3. Quadrados finais após o último dia do mês (editáveis para notas)
-    for (let j = 0; j < trailingPads; j++) {
-      const dow = (firstDayDow + daysInMonth + j) % 7;
-      const cellKey = `pad-end-${j}`;
+    // 3. Quadrados finais após o último dia do mês (unificados sem divisórias em um único quadrado)
+    const endStartDow = (firstDayDow + daysInMonth) % 7;
+    const endPadRuns = buildPadRuns('pad-end-', trailingPads, endStartDow, state.monthData.cells);
+    endPadRuns.forEach((run) => {
       grid.appendChild(
         buildCellElement({
-          cellKey,
-          dow,
+          cellKey: run.cellKey,
+          dow: run.dow,
+          endDow: run.endDow,
+          colSpan: run.colSpan,
+          isMerged: run.isMerged,
           dayNum: null,
           isPad: true,
           holidayName: null,
-          cellData: state.monthData.cells[cellKey] || null,
+          cellData: run.cellData,
         })
       );
-    }
+    });
 
     if (state.flashCellKey) {
       const target = grid.querySelector(`[data-cell-key="${state.flashCellKey}"]`);
@@ -2195,15 +2273,15 @@
     const prevFrame = $('calendarPrintFrame');
     if (prevFrame) prevFrame.remove();
 
-    // Iframe com largura exata da folha A4 Paisagem (289mm úteis = 1092px) para calcular ajuste perfeito de fontes sem cortar texto
+    // Iframe com largura exata da folha A4 Paisagem com margens laterais de 2,5mm (292mm úteis = 1104px)
     const iframe = document.createElement('iframe');
     iframe.id = 'calendarPrintFrame';
     iframe.setAttribute('aria-hidden', 'true');
     iframe.style.position = 'fixed';
     iframe.style.left = '-9999px';
     iframe.style.top = '0';
-    iframe.style.width = '1092px';
-    iframe.style.height = '763px';
+    iframe.style.width = '1104px';
+    iframe.style.height = '767px';
     iframe.style.border = '0';
     iframe.style.visibility = 'hidden';
     document.body.appendChild(iframe);
@@ -2228,7 +2306,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="${origin}/styles.css" />
 <style>
-  @page { size: A4 landscape; margin: 4mm; }
+  @page { size: A4 landscape; margin: 3.5mm 2.5mm; }
   html, body { width: 100%; margin: 0; padding: 0; background: #ffffff; }
 </style>
 </head>
@@ -2282,16 +2360,21 @@ ${clone.outerHTML}
     setTimeout(finishAndPrint, 1000);
   }
 
-  function buildCellElement({ cellKey, dow, dayNum, isPad, holidayName, cellData }) {
+  function buildCellElement({ cellKey, dow, endDow = dow, colSpan = 1, isMerged = false, dayNum, isPad, holidayName, cellData }) {
     const editable = canEdit();
     const cell = document.createElement('div');
     cell.className = 'cal-cell';
     cell.dataset.cellKey = cellKey;
     cell.setAttribute('role', 'gridcell');
 
-    if (dow === 0) cell.classList.add('col-sun');
-    if (dow === 6) cell.classList.add('col-sat');
+    if (colSpan > 1) {
+      cell.style.gridColumn = `span ${colSpan}`;
+    }
+    if (dow === 0 && !isPad) cell.classList.add('col-sun');
+    if (dow === 6 && !isPad) cell.classList.add('col-sat');
+    if (endDow === 6) cell.classList.add('is-row-end');
     if (isPad) cell.classList.add('is-pad');
+    if (isMerged) cell.classList.add('is-pad-merged');
     if (!editable) cell.classList.add('readonly');
 
     const isToday =
@@ -3257,44 +3340,72 @@ ${clone.outerHTML}
       indigo: { bg: '#eef2ff', bar: '#1e3a8a' },
     };
 
-    const totalCells = rows * 7;
-    for (let idx = 0; idx < totalCells; idx++) {
-      const r = Math.floor(idx / 7);
-      const c = idx % 7;
+    const canvasCells = [];
+    const pngStartRuns = buildPadRuns('pad-start-', firstDayDow, 0, state.monthData.cells);
+    pngStartRuns.forEach((run) => {
+      canvasCells.push({
+        r: 0,
+        c: run.dow,
+        colSpan: run.colSpan,
+        cellKey: run.cellKey,
+        dayNum: null,
+        isPad: true,
+        cellData: run.cellData,
+        holidayName: null,
+      });
+    });
+    for (let day = 1; day <= daysInMonth; day++) {
+      const slot = firstDayDow + day - 1;
+      canvasCells.push({
+        r: Math.floor(slot / 7),
+        c: slot % 7,
+        colSpan: 1,
+        cellKey: `day-${day}`,
+        dayNum: day,
+        isPad: false,
+        cellData: state.monthData.cells[`day-${day}`] || null,
+        holidayName: holidays[`${month}-${day}`] || null,
+      });
+    }
+    const pngTrailing = (7 - ((firstDayDow + daysInMonth) % 7)) % 7;
+    const pngEndStartDow = (firstDayDow + daysInMonth) % 7;
+    const pngEndRuns = buildPadRuns('pad-end-', pngTrailing, pngEndStartDow, state.monthData.cells);
+    pngEndRuns.forEach((run) => {
+      canvasCells.push({
+        r: rows - 1,
+        c: run.dow,
+        colSpan: run.colSpan,
+        cellKey: run.cellKey,
+        dayNum: null,
+        isPad: true,
+        cellData: run.cellData,
+        holidayName: null,
+      });
+    });
+
+    for (const item of canvasCells) {
+      const { r, c, colSpan, dayNum, isPad, cellData, holidayName } = item;
       const cx = frameX + c * colW;
       const cy = y + r * rowH;
-
-      let cellKey;
-      let dayNum = null;
-      if (idx < firstDayDow) {
-        cellKey = `pad-start-${idx}`;
-      } else if (idx < firstDayDow + daysInMonth) {
-        dayNum = idx - firstDayDow + 1;
-        cellKey = `day-${dayNum}`;
-      } else {
-        cellKey = `pad-end-${idx - (firstDayDow + daysInMonth)}`;
-      }
-
-      const cellData = state.monthData.cells[cellKey] || null;
-      const holidayName = dayNum ? holidays[`${month}-${dayNum}`] || null : null;
+      const cellW = colW * colSpan;
 
       // Fundo da célula
-      let bg = c === 0 ? '#eff6ff' : c === 6 || !dayNum ? '#f8fafc' : '#ffffff';
-      let accentBar = c === 0 ? '#2563eb' : null;
+      let bg = !isPad && c === 0 ? '#eff6ff' : isPad || c === 6 ? '#f8fafc' : '#ffffff';
+      let accentBar = !isPad && c === 0 ? '#2563eb' : null;
       if (cellData && cellData.cellColor && THEME_BG[cellData.cellColor]) {
         bg = THEME_BG[cellData.cellColor].bg;
         accentBar = THEME_BG[cellData.cellColor].bar;
       }
 
       ctx.fillStyle = bg;
-      ctx.fillRect(cx, cy, colW, rowH);
+      ctx.fillRect(cx, cy, cellW, rowH);
       if (accentBar) {
         ctx.fillStyle = accentBar;
         ctx.fillRect(cx, cy, 4, rowH);
       }
       ctx.strokeStyle = '#cbd5e1';
       ctx.lineWidth = 1;
-      ctx.strokeRect(cx, cy, colW, rowH);
+      ctx.strokeRect(cx, cy, cellW, rowH);
 
       // Linha superior: número do dia + Título ao lado da data + cor litúrgica
       let curY = cy + 12;
@@ -3317,7 +3428,7 @@ ${clone.outerHTML}
         ctx.font = '500 12px Inter, Segoe UI, sans-serif';
         const tw = ctx.measureText(lbl).width;
         litPillW = tw + 14;
-        const px = cx + colW - litPillW - 10;
+        const px = cx + cellW - litPillW - 10;
         ctx.fillStyle = st.bg;
         ctx.strokeStyle = st.bd;
         drawRoundedRect(ctx, px, curY + 1, litPillW, 21, 10);
@@ -3331,7 +3442,7 @@ ${clone.outerHTML}
 
       let headerBottomY = curY + 26;
       if (hasInlineTitle) {
-        const availTitleW = colW - (dayNumEndX - cx) - (litPillW ? litPillW + 16 : 12);
+        const availTitleW = cellW - (dayNumEndX - cx) - (litPillW ? litPillW + 16 : 12);
         ctx.fillStyle = '#0f172a';
         ctx.font = '500 14px Inter, Segoe UI, sans-serif';
         ctx.textAlign = 'left';
@@ -3350,12 +3461,12 @@ ${clone.outerHTML}
         ctx.strokeStyle = 'rgba(203,213,225,0.6)';
         ctx.beginPath();
         ctx.moveTo(cx + 10, curY);
-        ctx.lineTo(cx + colW - 10, curY);
+        ctx.lineTo(cx + cellW - 10, curY);
         ctx.stroke();
         curY += 7;
       }
 
-      const maxTextW = colW - 22;
+      const maxTextW = cellW - 22;
       const bottomLimit = cy + rowH - 10;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
@@ -5293,7 +5404,7 @@ ${clone.outerHTML}
     const paper = $('wallPaperSelect')?.value || 'a3-landscape';
     const scope = $('wallScopeSelect')?.value || 'current_month';
     const theme = $('wallThemeSelect')?.value || 'classic-gold';
-    const fontScale = $('wallFontScaleSelect')?.value || 'large';
+    const fontScale = $('wallFontScaleSelect')?.value || 'pt12';
     const footerText =
       ($('wallFooterInput')?.value || '').trim() ||
       'Paróquia Evangélica de Confissão Luterana — Martim Lutero • IECLB • Cacoal – RO';
@@ -5597,13 +5708,18 @@ ${clone.outerHTML}
 
     const monthBirthdays = (birthdays || []).filter((b) => Number(b.month) === month);
 
-    const buildWallCell = ({ cellKey, dow, dayNum, isPad, holidayName }) => {
+    const buildWallCell = ({ cellKey, dow, endDow = dow, colSpan = 1, isMerged = false, dayNum, isPad, holidayName }) => {
       const cellData = cellsMap[cellKey] || null;
       const cell = document.createElement('div');
       cell.className = 'wc-cell';
-      if (dow === 0) cell.classList.add('col-sun');
-      if (dow === 6) cell.classList.add('col-sat');
+      if (colSpan > 1) {
+        cell.style.gridColumn = `span ${colSpan}`;
+      }
+      if (dow === 0 && !isPad) cell.classList.add('col-sun');
+      if (dow === 6 && !isPad) cell.classList.add('col-sat');
+      if (endDow === 6) cell.classList.add('is-row-end');
       if (isPad) cell.classList.add('is-pad');
+      if (isMerged) cell.classList.add('is-pad-merged');
       if (cellData && cellData.cellColor) cell.classList.add(`theme-${cellData.cellColor}`);
       if (cellData && cellData.isQuote) cell.classList.add('is-quote');
 
@@ -5739,25 +5855,52 @@ ${clone.outerHTML}
       return cell;
     };
 
-    for (let i = 0; i < firstDayDow; i++) {
-      grid.appendChild(buildWallCell({ cellKey: `pad-start-${i}`, dow: i, dayNum: null, isPad: true, holidayName: null }));
-    }
+    const wallStartRuns = buildPadRuns('pad-start-', firstDayDow, 0, cellsMap);
+    wallStartRuns.forEach((run) => {
+      grid.appendChild(
+        buildWallCell({
+          cellKey: run.cellKey,
+          dow: run.dow,
+          endDow: run.endDow,
+          colSpan: run.colSpan,
+          isMerged: run.isMerged,
+          dayNum: null,
+          isPad: true,
+          holidayName: null,
+        })
+      );
+    });
     for (let d = 1; d <= daysInMonth; d++) {
       const dow = (firstDayDow + d - 1) % 7;
       grid.appendChild(
         buildWallCell({
           cellKey: `day-${d}`,
           dow,
+          endDow: dow,
+          colSpan: 1,
+          isMerged: false,
           dayNum: d,
           isPad: false,
           holidayName: holidays[`${month}-${d}`] || null,
         })
       );
     }
-    for (let j = 0; j < trailingPads; j++) {
-      const dow = (firstDayDow + daysInMonth + j) % 7;
-      grid.appendChild(buildWallCell({ cellKey: `pad-end-${j}`, dow, dayNum: null, isPad: true, holidayName: null }));
-    }
+    const wallEndStartDow = (firstDayDow + daysInMonth) % 7;
+    const wallEndRuns = buildPadRuns('pad-end-', trailingPads, wallEndStartDow, cellsMap);
+    wallEndRuns.forEach((run) => {
+      grid.appendChild(
+        buildWallCell({
+          cellKey: run.cellKey,
+          dow: run.dow,
+          endDow: run.endDow,
+          colSpan: run.colSpan,
+          isMerged: run.isMerged,
+          dayNum: null,
+          isPad: true,
+          holidayName: null,
+        })
+      );
+    });
 
     gridFrame.appendChild(grid);
     inner.appendChild(gridFrame);
@@ -5918,7 +6061,7 @@ ${clone.outerHTML}
     const metaEl = $('wallPrintSpecMeta');
     if (metaEl) {
       const countTxt = pages.length === 1 ? '1 lâmina pronta' : `${pages.length} páginas prontas (1 lâmina por folha)`;
-      metaEl.textContent = `${opts.spec.label} • ${countTxt} • Cores de impressão vetorial (300 DPI em PDF)`;
+      metaEl.textContent = `${opts.spec.label} • Margens laterais 2,5 mm • ${countTxt} • Impressão vetorial (300 DPI em PDF)`;
     }
 
     const previewLbl = $('wallPreviewLabel');
