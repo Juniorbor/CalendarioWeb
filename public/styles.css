@@ -964,6 +964,8 @@ body {
 
 .cal-cell {
   --top-scale: 1;
+  min-width: 0;
+  box-sizing: border-box;
   min-height: 190px;
   height: auto;
   max-height: none;
@@ -1177,7 +1179,15 @@ body {
   gap: calc(6px * var(--fit-scale));
   flex: 1;
   min-height: 0;
+  min-width: 0;
   overflow: hidden;
+}
+
+.cell-body > *,
+.wc-cell-body > * {
+  flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .cell-tag {
@@ -2357,7 +2367,9 @@ body {
 .cell-sched-text {
   flex: 1;
   min-width: 0;
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
 }
 
 /* Arrastar e soltar (Drag & Drop) */
@@ -2673,7 +2685,9 @@ body {
   font-size: calc(0.78rem * var(--fit-scale, 1));
   line-height: 1.28;
   color: #475569;
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
 }
 
 .cell-team-role {
@@ -2701,7 +2715,9 @@ body {
 .cell-birthday-text {
   flex: 1;
   min-width: 0;
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
 }
 
 /* Modal Aniversariantes */
@@ -4249,7 +4265,7 @@ body {
 }
 
 .wc-page.wc-size-a3-landscape .wc-theme-banner {
-  height: 146px;
+  height: 132px;
 }
 
 .wc-page.wc-size-a3-landscape .wc-theme-banner img {
@@ -4259,13 +4275,62 @@ body {
 }
 
 .wc-page.wc-size-a4-landscape .wc-theme-banner {
-  height: 102px;
+  height: 92px;
 }
 
 .wc-page.wc-size-a4-landscape .wc-theme-banner img {
   width: auto;
   max-width: 100%;
   height: 100%;
+}
+
+/* Faixa compacta Mês | Versículo/Lema | Ano no Calendário de Parede (substitui o cabeçalho grande da paróquia para maximizar espaço nos quadrados) */
+.wc-month-verse-bar {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) 5fr minmax(110px, 1fr);
+  border: 1.5px solid var(--wc-primary);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.wc-mv-month,
+.wc-mv-year {
+  background: linear-gradient(135deg, var(--wc-primary) 0%, var(--wc-primary-2) 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  font-size: calc(16px * var(--wc-size-mult, 1));
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.wc-mv-year {
+  color: var(--wc-accent);
+  letter-spacing: 0.14em;
+}
+
+.wc-mv-verse {
+  background: var(--wc-accent-soft);
+  padding: 6px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  min-width: 0;
+}
+
+.wc-mv-verse-text {
+  font-size: calc(13.5px * var(--wc-size-mult, 1));
+  font-style: italic;
+  font-weight: 400;
+  color: var(--wc-primary);
+  line-height: 1.28;
 }
 
 .wc-cover-banner {
@@ -4519,6 +4584,8 @@ body {
 
 .wc-cell {
   --top-scale: 1;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 6px 7px;
   background: #ffffff;
   border-right: 1px solid #cbd5e1;
@@ -4538,6 +4605,10 @@ body {
 
 .wc-cell.is-row-end {
   border-right: none;
+}
+
+.wc-cell.is-last-row {
+  border-bottom: none;
 }
 
 .wc-cell.col-sun {
@@ -4622,6 +4693,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: calc(3.5px * var(--fit-scale, 1));
+  padding-bottom: 4px;
 }
 
 .wc-cell.is-quote .wc-cell-body {
@@ -4967,7 +5039,7 @@ body.calendar-print-doc .calendar-frame {
 
 body.calendar-print-doc .cal-theme-banner {
   width: 100% !important;
-  height: 68px !important;
+  height: 64px !important;
   background: linear-gradient(90deg, #4377a7 0%, #4377a7 35%, #497aab 65%, #497aab 100%) !important;
   display: flex !important;
   align-items: center !important;
@@ -4986,10 +5058,7 @@ body.calendar-print-doc .cal-theme-banner img {
 }
 
 body.calendar-print-doc .print-parish-header {
-  display: flex !important;
-  padding: 3px 12px !important;
-  gap: 10px !important;
-  border-bottom: 1px solid #cbd5e1 !important;
+  display: none !important;
 }
 
 body.calendar-print-doc .print-parish-logo {
@@ -5056,25 +5125,27 @@ body.calendar-print-doc .cal-grid {
   display: grid !important;
   gap: 0 !important;
   background: #ffffff !important;
-  grid-auto-rows: 121px !important;
+  grid-auto-rows: 129px !important;
 }
 
 body.calendar-print-doc .cal-grid[data-rows="4"] {
-  grid-auto-rows: 151px !important;
+  grid-auto-rows: 161px !important;
 }
 
 body.calendar-print-doc .cal-grid[data-rows="5"] {
-  grid-auto-rows: 121px !important;
+  grid-auto-rows: 129px !important;
 }
 
 body.calendar-print-doc .cal-grid[data-rows="6"] {
-  grid-auto-rows: 101px !important;
+  grid-auto-rows: 107px !important;
 }
 
 body.calendar-print-doc .cal-cell {
-  height: 121px !important;
-  min-height: 121px !important;
-  max-height: 121px !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  height: 129px !important;
+  min-height: 129px !important;
+  max-height: 129px !important;
   padding: 4px 5px !important;
   gap: 2.5px !important;
   border-right: 1px solid #cbd5e1 !important;
@@ -5085,19 +5156,23 @@ body.calendar-print-doc .cal-cell {
 }
 
 body.calendar-print-doc .cal-grid[data-rows="4"] .cal-cell {
-  height: 151px !important;
-  min-height: 151px !important;
-  max-height: 151px !important;
+  height: 161px !important;
+  min-height: 161px !important;
+  max-height: 161px !important;
 }
 
 body.calendar-print-doc .cal-grid[data-rows="6"] .cal-cell {
-  height: 101px !important;
-  min-height: 101px !important;
-  max-height: 101px !important;
+  height: 107px !important;
+  min-height: 107px !important;
+  max-height: 107px !important;
 }
 
 body.calendar-print-doc .cal-cell.is-row-end {
   border-right: none !important;
+}
+
+body.calendar-print-doc .cal-cell.is-last-row {
+  border-bottom: none !important;
 }
 
 body.calendar-print-doc .cal-cell.is-pad,
@@ -5149,6 +5224,7 @@ body.calendar-print-doc .theme-thumb-top {
 
 body.calendar-print-doc .cell-body {
   gap: calc(2.5px * var(--fit-scale, 1)) !important;
+  padding-bottom: 4px !important;
 }
 
 body.calendar-print-doc .cell-tag {
@@ -5250,7 +5326,7 @@ body.calendar-print-doc .theme-thumb-sm {
 
   .cal-theme-banner {
     width: 100% !important;
-    height: 68px !important;
+    height: 64px !important;
     background: linear-gradient(90deg, #4377a7 0%, #4377a7 35%, #497aab 65%, #497aab 100%) !important;
     display: flex !important;
     align-items: center !important;
@@ -5269,9 +5345,7 @@ body.calendar-print-doc .theme-thumb-sm {
   }
 
   .print-parish-header {
-    display: flex !important;
-    padding: 3px 12px !important;
-    gap: 10px !important;
+    display: none !important;
   }
 
   .print-parish-logo {
@@ -5337,21 +5411,23 @@ body.calendar-print-doc .theme-thumb-sm {
     display: grid !important;
     gap: 0 !important;
     background: #ffffff !important;
-    grid-auto-rows: 121px !important;
+    grid-auto-rows: 129px !important;
   }
 
   .cal-grid[data-rows="4"] {
-    grid-auto-rows: 151px !important;
+    grid-auto-rows: 161px !important;
   }
 
   .cal-grid[data-rows="6"] {
-    grid-auto-rows: 101px !important;
+    grid-auto-rows: 107px !important;
   }
 
   .cal-cell {
-    height: 121px !important;
-    min-height: 121px !important;
-    max-height: 121px !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    height: 129px !important;
+    min-height: 129px !important;
+    max-height: 129px !important;
     padding: 4px 5px !important;
     gap: 2.5px !important;
     border-right: 1px solid #cbd5e1 !important;
@@ -5361,19 +5437,23 @@ body.calendar-print-doc .theme-thumb-sm {
   }
 
   .cal-grid[data-rows="4"] .cal-cell {
-    height: 151px !important;
-    min-height: 151px !important;
-    max-height: 151px !important;
+    height: 161px !important;
+    min-height: 161px !important;
+    max-height: 161px !important;
   }
 
   .cal-grid[data-rows="6"] .cal-cell {
-    height: 101px !important;
-    min-height: 101px !important;
-    max-height: 101px !important;
+    height: 107px !important;
+    min-height: 107px !important;
+    max-height: 107px !important;
   }
 
   .cal-cell.is-row-end {
     border-right: none !important;
+  }
+
+  .cal-cell.is-last-row {
+    border-bottom: none !important;
   }
 
   .cal-cell.is-pad,
@@ -5418,6 +5498,7 @@ body.calendar-print-doc .theme-thumb-sm {
 
   .cell-body {
     gap: calc(2.5px * var(--fit-scale, 1)) !important;
+    padding-bottom: 4px !important;
   }
 
   .cell-title {

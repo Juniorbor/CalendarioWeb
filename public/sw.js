@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calendario-ieclb-v1';
+const CACHE_NAME = 'calendario-ieclb-v2';
 const STATIC_ASSETS = [
   '/',
   '/comunidade',
@@ -7,6 +7,7 @@ const STATIC_ASSETS = [
   '/app.js',
   '/manifest.json',
   '/images/logo-paroquia.png',
+  '/images/banner-ieclb-2027.png',
 ];
 
 self.addEventListener('install', (event) => {
