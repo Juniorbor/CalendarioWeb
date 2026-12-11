@@ -955,11 +955,12 @@ body {
 
 /* Grade Ampla dos Quadrados (Cresce suavemente na tela se houver muito texto — nada fica cortado) */
 .cal-grid {
+  --grid-scale: 1;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   grid-auto-rows: minmax(190px, auto);
   gap: 1px;
-  background: var(--border-grid);
+  background: #d5dde7;
 }
 
 .cal-cell {
@@ -969,7 +970,7 @@ body {
   min-height: 190px;
   height: auto;
   max-height: none;
-  padding: 9px 9px;
+  padding: 10px 10px;
   background: #ffffff;
   display: flex;
   flex-direction: column;
@@ -1096,15 +1097,15 @@ body {
   50% { box-shadow: inset 0 0 0 3px rgba(29, 78, 216, 0.7); }
 }
 
-/* Conteúdo interno do quadrado (Tipografia limpa, sem negrito, mais visível) */
+/* Conteúdo interno do quadrado (Tipografia limpa e uniforme, sem linhas internas que atrapalham a leitura) */
 .cell-top-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 6px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid rgba(203, 213, 225, 0.55);
+  gap: 5px;
+  padding-bottom: 1px;
+  border-bottom: none;
   flex-shrink: 0;
 }
 
@@ -1112,12 +1113,12 @@ body {
   flex-wrap: nowrap;
   align-items: flex-start;
   justify-content: flex-start;
-  gap: 4px;
+  gap: 5px;
 }
 
 .cell-top-row .lit-badge {
-  padding: 2px 8px;
-  font-size: 0.76rem;
+  padding: 1.5px 7px;
+  font-size: calc(8.5pt * var(--grid-scale, 1));
   max-width: 100%;
 }
 
@@ -1129,10 +1130,10 @@ body {
 }
 
 .cell-day-num {
-  font-size: calc(13pt * var(--top-scale, 1));
-  font-weight: 500;
+  font-size: calc(11.5pt * var(--grid-scale, 1) * var(--top-scale, 1));
+  font-weight: 600;
   color: var(--text-main);
-  line-height: 1.1;
+  line-height: 1.15;
 }
 
 .col-sun .cell-day-num {
@@ -1142,9 +1143,9 @@ body {
 .cell-top-title {
   flex: 1;
   min-width: 0;
-  font-size: calc(12pt * var(--top-scale, 1));
+  font-size: calc(10.5pt * var(--grid-scale, 1) * var(--top-scale, 1));
   font-weight: 500;
-  line-height: 1.18;
+  line-height: 1.22;
   color: var(--text-main);
   overflow-wrap: normal;
   word-break: normal;
@@ -1220,9 +1221,9 @@ body {
 }
 
 .cell-title {
-  font-size: calc(12pt * var(--fit-scale, 1));
+  font-size: calc(10.5pt * var(--grid-scale, 1) * var(--fit-scale, 1));
   font-weight: 500;
-  line-height: 1.24;
+  line-height: 1.26;
   color: var(--text-main);
   overflow-wrap: normal;
   word-break: normal;
@@ -1253,10 +1254,10 @@ body {
 }
 
 .cell-notes {
-  font-size: calc(12pt * var(--fit-scale, 1));
+  font-size: calc(10.5pt * var(--grid-scale, 1) * var(--fit-scale, 1));
   font-weight: 400;
-  line-height: 1.3;
-  color: var(--text-secondary);
+  line-height: 1.32;
+  color: #334155;
   white-space: pre-line;
   overflow-wrap: normal;
   word-break: normal;
@@ -2676,9 +2677,9 @@ body {
 .cell-team {
   display: flex;
   flex-direction: column;
-  gap: calc(2px * var(--fit-scale, 1));
-  padding-top: calc(3px * var(--fit-scale, 1));
-  border-top: 1px dashed rgba(148, 163, 184, 0.45);
+  gap: calc(2px * var(--grid-scale, 1) * var(--fit-scale, 1));
+  padding-top: calc(2px * var(--grid-scale, 1) * var(--fit-scale, 1));
+  border-top: none;
 }
 
 .cell-team-row {
@@ -4575,6 +4576,7 @@ body {
 }
 
 .wc-grid {
+  --grid-scale: 1;
   flex: 1;
   min-height: 0;
   display: grid;
@@ -4586,20 +4588,20 @@ body {
   --top-scale: 1;
   min-width: 0;
   box-sizing: border-box;
-  padding: 6px 7px;
+  padding: 7px 8px;
   background: #ffffff;
-  border-right: 1px solid #cbd5e1;
-  border-bottom: 1px solid #cbd5e1;
+  border-right: 1px solid #d5dde7;
+  border-bottom: 1px solid #d5dde7;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3.5px;
   overflow: hidden;
   min-height: 0;
   position: relative;
 }
 
 .wc-page.wc-is-landscape .wc-cell {
-  padding: 5px 6px;
+  padding: 6px 7px;
   gap: 3px;
 }
 
@@ -4640,23 +4642,24 @@ body {
 
 .wc-cell-top {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 4px;
-  padding-bottom: 3px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.45);
+  gap: 5px;
+  padding-bottom: 1px;
+  border-bottom: none;
   flex-shrink: 0;
 }
 
 .wc-cell-top.has-top-title {
+  align-items: flex-start;
   justify-content: flex-start;
 }
 
 .wc-day-num {
-  font-size: calc(13pt * var(--wc-font-mult, 1) * var(--top-scale, 1));
-  font-weight: 500;
+  font-size: calc(12pt * var(--wc-font-mult, 1) * var(--grid-scale, 1) * var(--top-scale, 1));
+  font-weight: 600;
   color: #0f172a;
-  line-height: 1.08;
+  line-height: 1.12;
   flex-shrink: 0;
 }
 
@@ -4667,9 +4670,9 @@ body {
 .wc-top-title {
   flex: 1;
   min-width: 0;
-  font-size: calc(12pt * var(--wc-font-mult, 1) * var(--top-scale, 1));
+  font-size: calc(11pt * var(--wc-font-mult, 1) * var(--grid-scale, 1) * var(--top-scale, 1));
   font-weight: 500;
-  line-height: 1.18;
+  line-height: 1.22;
   color: #0f172a;
   overflow-wrap: normal;
   word-break: normal;
@@ -4692,7 +4695,7 @@ body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: calc(3.5px * var(--fit-scale, 1));
+  gap: calc(3.5px * var(--grid-scale, 1) * var(--fit-scale, 1));
   padding-bottom: 4px;
 }
 
@@ -4706,24 +4709,24 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: calc(4px * var(--fit-scale, 1));
+  gap: calc(4px * var(--grid-scale, 1) * var(--fit-scale, 1));
   flex-shrink: 0;
 }
 
 .wc-cell .cell-tag {
-  font-size: calc(9.5pt * var(--wc-font-mult, 1) * var(--fit-scale, 1));
-  padding: calc(1.5px * var(--fit-scale, 1)) calc(6px * var(--fit-scale, 1));
+  font-size: calc(8.5pt * var(--wc-font-mult, 1) * var(--grid-scale, 1) * var(--fit-scale, 1));
+  padding: calc(1.5px * var(--grid-scale, 1) * var(--fit-scale, 1)) calc(5.5px * var(--grid-scale, 1) * var(--fit-scale, 1));
 }
 
 .wc-cell .lit-badge {
-  font-size: calc(9.5pt * var(--wc-font-mult, 1) * var(--fit-scale, 1));
-  padding: calc(1.5px * var(--fit-scale, 1)) calc(6px * var(--fit-scale, 1));
+  font-size: calc(8.5pt * var(--wc-font-mult, 1) * var(--grid-scale, 1) * var(--fit-scale, 1));
+  padding: calc(1.5px * var(--grid-scale, 1) * var(--fit-scale, 1)) calc(5.5px * var(--grid-scale, 1) * var(--fit-scale, 1));
 }
 
 .wc-cell-title {
-  font-size: calc(12pt * var(--wc-font-mult, 1) * var(--fit-scale, 1));
+  font-size: calc(11pt * var(--wc-font-mult, 1) * var(--grid-scale, 1) * var(--fit-scale, 1));
   font-weight: 500;
-  line-height: 1.22;
+  line-height: 1.24;
   color: #0f172a;
   overflow-wrap: normal;
   word-break: normal;
@@ -4731,10 +4734,10 @@ body {
 }
 
 .wc-cell-notes {
-  font-size: calc(12pt * var(--wc-font-mult, 1) * var(--fit-scale, 1));
+  font-size: calc(11pt * var(--wc-font-mult, 1) * var(--grid-scale, 1) * var(--fit-scale, 1));
   font-weight: 400;
-  line-height: 1.26;
-  color: #1e293b;
+  line-height: 1.3;
+  color: #334155;
   white-space: pre-line;
   overflow-wrap: normal;
   word-break: normal;
@@ -4763,13 +4766,13 @@ body {
 .wc-cell .cell-sched-row,
 .wc-cell .cell-team-row,
 .wc-cell .cell-birthday-line {
-  font-size: calc(11.5pt * var(--wc-font-mult, 1) * var(--fit-scale, 1));
-  line-height: 1.24;
+  font-size: calc(10.5pt * var(--wc-font-mult, 1) * var(--grid-scale, 1) * var(--fit-scale, 1));
+  line-height: 1.26;
 }
 
 .wc-holiday-pill {
   margin-top: 2px;
-  font-size: calc(10.5pt * var(--wc-font-mult, 1) * var(--fit-scale, 1));
+  font-size: calc(9.5pt * var(--wc-font-mult, 1) * var(--grid-scale, 1) * var(--fit-scale, 1));
   color: #991b1b;
   background: #fef2f2;
   border: 1px solid #fecaca;
@@ -5164,10 +5167,10 @@ body.calendar-print-doc .cal-cell {
   height: 100% !important;
   min-height: 0 !important;
   max-height: 100% !important;
-  padding: 4px 5px !important;
-  gap: 2.5px !important;
-  border-right: 1px solid #cbd5e1 !important;
-  border-bottom: 1px solid #cbd5e1 !important;
+  padding: 5px 6px !important;
+  gap: 3px !important;
+  border-right: 1px solid #d5dde7 !important;
+  border-bottom: 1px solid #d5dde7 !important;
   box-shadow: none !important;
   overflow: hidden !important;
   break-inside: avoid !important;
@@ -5210,19 +5213,21 @@ body.calendar-print-doc .cal-cell.is-today.col-sat {
 }
 
 body.calendar-print-doc .cell-top-row {
-  gap: 4px !important;
-  padding-bottom: 3px !important;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.45) !important;
+  gap: 5px !important;
+  padding-bottom: 1px !important;
+  border-bottom: none !important;
 }
 
 body.calendar-print-doc .cell-day-num {
-  font-size: calc(13pt * var(--top-scale, 1)) !important;
-  line-height: 1.08 !important;
+  font-size: calc(11.5pt * var(--grid-scale, 1) * var(--top-scale, 1)) !important;
+  font-weight: 600 !important;
+  line-height: 1.12 !important;
 }
 
 body.calendar-print-doc .cell-top-title {
-  font-size: calc(12pt * var(--top-scale, 1)) !important;
-  line-height: 1.15 !important;
+  font-size: calc(10.5pt * var(--grid-scale, 1) * var(--top-scale, 1)) !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
   padding-top: 1px !important;
   overflow-wrap: normal !important;
   word-break: normal !important;
@@ -5237,24 +5242,24 @@ body.calendar-print-doc .theme-thumb-top {
 }
 
 body.calendar-print-doc .cell-body {
-  gap: calc(2.5px * var(--fit-scale, 1)) !important;
+  gap: calc(3px * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
   padding-bottom: 4px !important;
 }
 
 body.calendar-print-doc .cell-tag {
-  font-size: calc(9.5pt * var(--fit-scale, 1)) !important;
-  padding: calc(1.5px * var(--fit-scale, 1)) calc(5.5px * var(--fit-scale, 1)) !important;
+  font-size: calc(8.5pt * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
+  padding: calc(1.5px * var(--grid-scale, 1) * var(--fit-scale, 1)) calc(5px * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
 }
 
 body.calendar-print-doc .cell-badges-row .lit-badge,
 body.calendar-print-doc .cell-top-row .lit-badge {
-  font-size: calc(9.5pt * var(--fit-scale, 1)) !important;
-  padding: calc(1.5px * var(--fit-scale, 1)) calc(5.5px * var(--fit-scale, 1)) !important;
+  font-size: calc(8.5pt * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
+  padding: calc(1.5px * var(--grid-scale, 1) * var(--fit-scale, 1)) calc(5px * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
 }
 
 body.calendar-print-doc .cell-title {
-  font-size: calc(12pt * var(--fit-scale, 1)) !important;
-  line-height: 1.2 !important;
+  font-size: calc(10.5pt * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
+  line-height: 1.22 !important;
   overflow-wrap: normal !important;
   word-break: normal !important;
   hyphens: none !important;
@@ -5262,9 +5267,9 @@ body.calendar-print-doc .cell-title {
 
 body.calendar-print-doc .cell-notes,
 body.calendar-print-doc .quote-text {
-  font-size: calc(12pt * var(--fit-scale, 1)) !important;
-  line-height: 1.24 !important;
-  color: #1e293b !important;
+  font-size: calc(10.5pt * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
+  line-height: 1.28 !important;
+  color: #334155 !important;
   overflow-wrap: normal !important;
   word-break: normal !important;
   hyphens: none !important;
@@ -5273,14 +5278,18 @@ body.calendar-print-doc .quote-text {
 body.calendar-print-doc .cell-sched-row,
 body.calendar-print-doc .cell-team-row,
 body.calendar-print-doc .cell-birthday-line {
-  font-size: calc(11.5pt * var(--fit-scale, 1)) !important;
-  line-height: 1.22 !important;
+  font-size: calc(10pt * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
+  line-height: 1.24 !important;
+}
+
+body.calendar-print-doc .cell-sched-time {
+  font-size: calc(9pt * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
 }
 
 body.calendar-print-doc .cell-holiday-auto {
   margin-top: 2px !important;
-  font-size: calc(10.5pt * var(--fit-scale, 1)) !important;
-  padding: calc(3px * var(--fit-scale, 1)) calc(6px * var(--fit-scale, 1)) !important;
+  font-size: calc(9.5pt * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
+  padding: calc(2.5px * var(--grid-scale, 1) * var(--fit-scale, 1)) calc(5.5px * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
 }
 
 body.calendar-print-doc .theme-thumb {
@@ -5478,10 +5487,10 @@ body.calendar-print-doc .theme-thumb-sm {
     height: 100% !important;
     min-height: 0 !important;
     max-height: 100% !important;
-    padding: 4px 5px !important;
-    gap: 2.5px !important;
-    border-right: 1px solid #cbd5e1 !important;
-    border-bottom: 1px solid #cbd5e1 !important;
+    padding: 5px 6px !important;
+    gap: 3px !important;
+    border-right: 1px solid #d5dde7 !important;
+    border-bottom: 1px solid #d5dde7 !important;
     box-shadow: none !important;
     overflow: hidden !important;
     break-inside: avoid;
@@ -5515,17 +5524,21 @@ body.calendar-print-doc .theme-thumb-sm {
   }
 
   .cell-top-row {
-    gap: 4px !important;
-    padding-bottom: 3px !important;
+    gap: 5px !important;
+    padding-bottom: 1px !important;
+    border-bottom: none !important;
   }
 
   .cell-day-num {
-    font-size: calc(13pt * var(--top-scale, 1)) !important;
+    font-size: calc(11.5pt * var(--grid-scale, 1) * var(--top-scale, 1)) !important;
+    font-weight: 600 !important;
+    line-height: 1.12 !important;
   }
 
   .cell-top-title {
-    font-size: calc(12pt * var(--top-scale, 1)) !important;
-    line-height: 1.15 !important;
+    font-size: calc(10.5pt * var(--grid-scale, 1) * var(--top-scale, 1)) !important;
+    font-weight: 500 !important;
+    line-height: 1.2 !important;
     overflow-wrap: normal !important;
     word-break: normal !important;
     hyphens: none !important;
@@ -5544,13 +5557,13 @@ body.calendar-print-doc .theme-thumb-sm {
   }
 
   .cell-body {
-    gap: calc(2.5px * var(--fit-scale, 1)) !important;
+    gap: calc(3px * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
     padding-bottom: 4px !important;
   }
 
   .cell-title {
-    font-size: calc(12pt * var(--fit-scale, 1)) !important;
-    line-height: 1.2 !important;
+    font-size: calc(10.5pt * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
+    line-height: 1.22 !important;
     overflow-wrap: normal !important;
     word-break: normal !important;
     hyphens: none !important;
@@ -5558,9 +5571,9 @@ body.calendar-print-doc .theme-thumb-sm {
 
   .cell-notes,
   .quote-text {
-    font-size: calc(12pt * var(--fit-scale, 1)) !important;
-    line-height: 1.24 !important;
-    color: #1e293b !important;
+    font-size: calc(10.5pt * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
+    line-height: 1.28 !important;
+    color: #334155 !important;
     overflow-wrap: normal !important;
     word-break: normal !important;
     hyphens: none !important;
@@ -5569,20 +5582,24 @@ body.calendar-print-doc .theme-thumb-sm {
   .cell-sched-row,
   .cell-team-row,
   .cell-birthday-line {
-    font-size: calc(11.5pt * var(--fit-scale, 1)) !important;
-    line-height: 1.22 !important;
+    font-size: calc(10pt * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
+    line-height: 1.24 !important;
+  }
+
+  .cell-sched-time {
+    font-size: calc(9pt * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
   }
 
   .cell-tag,
   .lit-badge {
-    font-size: calc(9.5pt * var(--fit-scale, 1)) !important;
-    padding: calc(1.5px * var(--fit-scale, 1)) calc(5.5px * var(--fit-scale, 1)) !important;
+    font-size: calc(8.5pt * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
+    padding: calc(1.5px * var(--grid-scale, 1) * var(--fit-scale, 1)) calc(5px * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
   }
 
   .cell-holiday-auto {
     margin-top: 2px !important;
-    font-size: calc(10.5pt * var(--fit-scale, 1)) !important;
-    padding: calc(3px * var(--fit-scale, 1)) calc(6px * var(--fit-scale, 1)) !important;
+    font-size: calc(9.5pt * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
+    padding: calc(2.5px * var(--grid-scale, 1) * var(--fit-scale, 1)) calc(5.5px * var(--grid-scale, 1) * var(--fit-scale, 1)) !important;
   }
 
   /* Modo de impressão exclusivo do Relatório Mensal em A4 Retrato (fallback para Ctrl+P) */
